@@ -1323,6 +1323,14 @@ public final class AudioPlaybackService extends MediaSessionService {
         mediaSession = new MediaSession.Builder(this, controls)
                 .setSessionActivity(open)
                 .build();
+
+        // MainActivity binds through our in-process LocalBinder, not through
+        // a Media3 MediaController. In that path onGetSession() is never called,
+        // so MediaSessionService does not automatically register the session.
+        // Without registration its notification manager cannot observe the
+        // player, publish the playback notification, or supply lock-screen
+        // transport controls. Register exactly once during service creation.
+        addSession(mediaSession);
     }
 
     private void updateMediaSessionMetadata() {

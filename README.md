@@ -4,6 +4,18 @@ Player Android non ufficiale dedicato a **“Successo. Storie e voci dal Novecen
 
 ## Versione corrente
 
+**v5.3.3 – Ripristino controlli multimediali di Android**
+
+## Novità della v5.3.3
+
+- **Notifica di riproduzione e schermata di blocco:** registrata esplicitamente la MediaSession nel MediaSessionService quando l'app utilizza il collegamento locale al servizio audio.
+- La sessione registrata consente al gestore Media3 di pubblicare e aggiornare i controlli multimediali di sistema e di promuovere il servizio in foreground durante la riproduzione.
+- Confermati metadati puntata, Play/Pausa, traccia successiva/precedente e avanzamento in Media3.
+- Mantenuti il catalogo senza scorrimento automatico al tocco, Shuffle, preferiti e segnalibri della v5.3.2.
+- Test automatici aggiuntivi per impedire che la sessione non registrata ricompaia.
+
+## Novità della v5.3.2
+
 **v5.3.2 – Catalogo fermo quando selezioni una puntata**
 
 ## Novità della v5.3.2

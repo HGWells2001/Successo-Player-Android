@@ -27,6 +27,12 @@ assert "super.onStartCommand(intent, flags, startId);" in svc
 assert svc.count("new Media3EpisodePlayer(getApplicationContext())")==1
 assert "new ForwardingPlayer(player.getExoPlayer())" in svc
 assert "new MediaSession.Builder(this, controls)" in svc
+assert "addSession(mediaSession);" in svc, (
+    "Il LocalBinder non attiva onGetSession: serve registrare la sessione"
+)
+session=svc.split("private void createMediaSession()",1)[1].split("private void updateMediaSessionMetadata()",1)[0]
+assert session.index(".build();") < session.index("addSession(mediaSession);")
+assert session.count("addSession(mediaSession);") == 1
 for action in ("play()", "pause()", "stop()", "seekTo(long positionMs)",
                "seekToNext()", "seekToPrevious()", "seekToNextMediaItem()",
                "seekToPreviousMediaItem()"):
