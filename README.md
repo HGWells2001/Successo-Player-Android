@@ -4,6 +4,14 @@ Player Android non ufficiale dedicato a **“Successo. Storie e voci dal Novecen
 
 ## Versione corrente
 
+**v5.4.2 – Correzione del collegamento reale all'annata 2023**
+
+- Il catalogo Cento segue il campo path_id del filtro 2023 restituito dal JSON principale; non presume che il percorso della pagina pubblica sia il percorso dell'API.
+- Lettura delle liste cards sia alla radice del JSON sia dentro block, con recupero del collegamento audio dal dettaglio quando necessario.
+- Test di regressione dedicato a filtri con percorsi opachi e fusione delle annate.
+
+## Novità della v5.4.1
+
 **v5.4.1 – Cento: entrambe le annate**
 
 - Caricamento dell'archivio 2023 attraverso il percorso dedicato di RaiPlay Sound, oltre al catalogo principale del 2024.

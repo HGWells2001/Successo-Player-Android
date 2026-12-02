@@ -18,6 +18,16 @@ public final class CentoArchiveTest {
         check(CentoArchive.hasYear(primary,2024),"detect current archive");
         check(CentoArchive.seasonJsonUrl("https://www.raiplaysound.it",RadioProgram.CENTO,2023)
                 .equals("https://www.raiplaysound.it/programmi/centounsecolodiradio/puntate/puntate-2023.json"),"official season route");
+        String web="https://www.raiplaysound.it/programmi/centounsecolodiradio/puntate/puntate-2023";
+        String opaque="/dl/raitv/playlist/ContentSet-example.json";
+        check(CentoArchive.matchSeasonPath(web,opaque,RadioProgram.CENTO,2023).equals(opaque),
+                "use real filter path_id instead of appending .json");
+        check(CentoArchive.matchSeasonPath(web+"/?x=1",opaque,RadioProgram.CENTO,2023).equals(opaque),
+                "tolerate trailing slash and query");
+        check(CentoArchive.matchSeasonPath(web,opaque,RadioProgram.CENTO,2024).isEmpty(),
+                "never select wrong season");
+        check(CentoArchive.matchSeasonPath(web,"",RadioProgram.CENTO,2023).isEmpty(),
+                "missing path cannot select filter");
         List<Episode> merged=CentoArchive.merge(primary,Arrays.asList(first,current,older,first));
         check(merged.size()==3,"unique IDs");
         check(merged.get(0)==current && merged.get(1)==older && merged.get(2)==first,"newest first");

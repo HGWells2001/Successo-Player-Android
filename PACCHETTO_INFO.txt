@@ -76,3 +76,5 @@ Successo Player Android v3.9 - 2253 proverbi del giorno e player schermata di bl
 - v5.4: archivio Cento un secolo di Radio (2023-2024), due schede, unico lettore, coda e download compatibili con entrambi i programmi.
 
 - v5.4.1: Cento carica anche l'archivio 2023, unisce le due annate senza duplicati e segnala annate mancanti.
+
+- v5.4.2: Cento segue il vero path_id dei filtri annuali e legge anche le liste cards alla radice del JSON.

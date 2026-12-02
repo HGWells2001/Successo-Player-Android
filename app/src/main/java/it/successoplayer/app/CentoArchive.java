@@ -13,6 +13,20 @@ final class CentoArchive {
         return base + "/programmi/" + program + "/puntate/puntate-" + year + ".json";
     }
 
+    static String matchSeasonPath(String weblink, String pathId, String program, int year) {
+        if (weblink == null || pathId == null || pathId.trim().isEmpty()) return "";
+        String link = weblink.toLowerCase(java.util.Locale.ROOT).replaceFirst("[?#].*$", "");
+        String suffix = "/puntate/puntate-" + year;
+        if (link.endsWith("/")) link = link.substring(0, link.length() - 1);
+        // The filter's web URL selects the year; path_id is opaque and must
+        // not be derived from the human-readable URL.
+        if (link.endsWith(suffix)
+                && (link.contains("/programmi/" + program + "/") || link.equals(suffix))) {
+            return pathId.trim();
+        }
+        return "";
+    }
+
     static boolean hasYear(List<Episode> episodes, int year) {
         String prefix = year + "-";
         for (Episode e : episodes) {

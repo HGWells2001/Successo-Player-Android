@@ -64,12 +64,18 @@ public final class RaiClient {
         List<Episode> result = parseCatalogCards(raw, program);
         String warning = "";
         if (RadioProgram.CENTO.equals(program)) {
-            // The default program page exposes only its latest
-            // season (2024). The older season lives at its own public route.
+            // The web route is not the JSON endpoint. The root catalog's
+            // filters map each season's weblink to its actual path_id.
             for (int year : new int[]{2024, 2023}) {
-                if (CentoArchive.hasYear(result, year)) continue;
+                String discoveredPath = findSeasonPath(root, program, year);
+                // Always fetch the older season if a filter advertises it,
+                // even if the primary catalog already contains one old item.
+                if (year == 2024 && CentoArchive.hasYear(result, year)) continue;
+                if (discoveredPath.isEmpty() && CentoArchive.hasYear(result, year)) continue;
                 try {
-                    String seasonPath = CentoArchive.seasonJsonUrl(BASE, program, year);
+                    String seasonPath = discoveredPath.isEmpty()
+                            ? CentoArchive.seasonJsonUrl(BASE, program, year)
+                            : absoluteUrl(discoveredPath);
                     List<Episode> season = parseCatalogCards(
                             readCatalogCards(getJson(seasonPath)), program);
                     if (!CentoArchive.hasYear(season, year)) {
@@ -89,13 +95,37 @@ public final class RaiClient {
         return new Catalog(programTitle, result, warning);
     }
 
+    private static String findSeasonPath(JSONObject root, String program, int year) {
+        JSONArray filters = root.optJSONArray("filters");
+        if (filters == null && root.optJSONObject("block") != null) {
+            filters = root.optJSONObject("block").optJSONArray("filters");
+        }
+        if (filters == null) return "";
+        for (int i = 0; i < filters.length(); i++) {
+            JSONObject filter = filters.optJSONObject(i);
+            if (filter == null) continue;
+            String path = CentoArchive.matchSeasonPath(
+                    filter.optString("weblink", ""), filter.optString("path_id", ""), program, year);
+            if (!path.isEmpty()) return path;
+        }
+        return "";
+    }
+
+    private static JSONArray catalogCards(JSONObject root) {
+        // Secondary season JSON frequently has cards at the document root.
+        JSONArray cards = root.optJSONArray("cards");
+        if (cards != null) return cards;
+        JSONObject block = root.optJSONObject("block");
+        return block == null ? null : block.optJSONArray("cards");
+    }
+
     private static List<JSONObject> readCatalogCards(JSONObject root) throws Exception {
         JSONObject block = root.optJSONObject("block");
-        if (block == null) throw new IllegalStateException("Catalogo delle puntate non riconosciuto.");
-
         List<JSONObject> raw = new ArrayList<>();
-        String type = block.optString("content_type", "");
-        JSONArray cards = block.optJSONArray("cards");
+        String type = block == null ? root.optString("content_type", "")
+                : block.optString("content_type", "");
+        JSONArray cards = catalogCards(root);
+        if (cards == null) throw new IllegalStateException("Catalogo delle puntate non riconosciuto.");
 
         if ("playlist".equalsIgnoreCase(type) && cards != null) {
             for (int i = 0; i < cards.length(); i++) {
@@ -104,8 +134,7 @@ public final class RaiClient {
                 String path = p.optString("path_id", "");
                 if (path.isEmpty()) continue;
                 JSONObject playlist = getJson(absoluteUrl(path));
-                JSONObject pb = playlist.optJSONObject("block");
-                JSONArray eps = pb != null ? pb.optJSONArray("cards") : null;
+                JSONArray eps = catalogCards(playlist);
                 if (eps != null) {
                     for (int j = 0; j < eps.length(); j++) {
                         JSONObject ep = eps.optJSONObject(j);
@@ -140,6 +169,12 @@ public final class RaiClient {
         if (title.isEmpty()) title = ep.optString("title", "Puntata");
         String description = htmlToText(ep.optString("description", ""));
         String web = absoluteUrl(ep.optString("weblink", ""));
+        if (web.isEmpty()) {
+            String path = ep.optString("path_id", "");
+            if (path.contains("/audio/") && path.endsWith(".json")) {
+                web = absoluteUrl(path.substring(0, path.length() - 5) + ".html");
+            }
+        }
 
         JSONObject audio = ep.optJSONObject("audio");
         JSONObject downloadable = ep.optJSONObject("downloadable_audio");
@@ -166,6 +201,17 @@ public final class RaiClient {
 
     public static String resolveAudioUrl(Episode ep) throws Exception {
         String candidate = !empty(ep.downloadUrl) ? ep.downloadUrl : ep.audioUrl;
+        if (empty(candidate) && RadioProgram.CENTO.equals(ep.program)
+                && ep.webUrl != null && ep.webUrl.startsWith(BASE + "/audio/")) {
+            String detailPath = ep.webUrl.replaceFirst("\\.html(?:[?#].*)?$", ".json");
+            if (!detailPath.equals(ep.webUrl)) {
+                JSONObject detail = getJson(detailPath);
+                JSONObject download = detail.optJSONObject("downloadable_audio");
+                JSONObject audio = detail.optJSONObject("audio");
+                candidate = download == null ? "" : absoluteUrl(download.optString("url", ""));
+                if (empty(candidate) && audio != null) candidate = absoluteUrl(audio.optString("url", ""));
+            }
+        }
         if (empty(candidate)) throw new IllegalStateException("Nessun URL audio disponibile per questa puntata.");
 
         String redirected = followRedirects(candidate);
