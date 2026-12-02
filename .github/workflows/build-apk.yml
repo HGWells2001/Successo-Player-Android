@@ -111,8 +111,8 @@ jobs:
           path = Path('app/build.gradle')
           gradle = path.read_text(encoding='utf-8')
           # Il contatore GitHub e' persistente tra esecuzioni della stessa workflow.
-          # La base v5.4.2 supera tutte le build firmate precedenti.
-          code = 54200 + int(os.environ['GITHUB_RUN_NUMBER'])
+          # La base v5.5 supera tutte le build firmate precedenti.
+          code = 55000 + int(os.environ['GITHUB_RUN_NUMBER'])
           assert code > 42500 and code < 2100000000
           gradle, changed = re.subn(r'versionCode\s+\d+', f'versionCode {code}', gradle, count=1)
           assert changed == 1
@@ -319,6 +319,7 @@ jobs:
 
           APK Android firmato con la chiave permanente del progetto.
 
+          - v5.5: terza scheda La Radio in comune, archivio 2019-2025 e player condiviso.
           - v5.4.2: recupero annata 2023 dal path_id dei filtri e supporto cards alla radice del JSON.
           - v5.4.1: recupero archivio Cento 2023, fusione con 2024 e avvisi per annate mancanti.
           - v5.4: schede Successo e Cento un secolo di Radio, archivi separati e player comune.

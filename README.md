@@ -4,6 +4,17 @@ Player Android non ufficiale dedicato a **“Successo. Storie e voci dal Novecen
 
 ## Versione corrente
 
+**v5.5 – La Radio in comune**
+
+- Terza scheda dedicata al programma di Umberto Broccoli, con recupero separato delle sette annate 2019–2025.
+- Ricerca dei collegamenti annuali nei filtri del catalogo, supportando i percorsi /puntate/2019 e /puntate/puntate-2023 dei diversi programmi.
+- Elenco unificato, ordinamento cronologico, deduplicazione e segnalazione delle annate non raggiungibili.
+- Player comune, metadati corretti, preferiti, segnalibri, coda e libreria offline compatibili con i tre programmi.
+- Prefisso dedicato per i nuovi download, senza modificare quelli precedenti.
+- La scheda Cento ha un'etichetta compatta; il titolo completo rimane visibile nell'intestazione quando selezionata.
+
+## Novità della v5.4.2
+
 **v5.4.2 – Correzione del collegamento reale all'annata 2023**
 
 - Il catalogo Cento segue il campo path_id del filtro 2023 restituito dal JSON principale; non presume che il percorso della pagina pubblica sia il percorso dell'API.

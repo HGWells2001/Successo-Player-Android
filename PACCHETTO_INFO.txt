@@ -78,3 +78,5 @@ Successo Player Android v3.9 - 2253 proverbi del giorno e player schermata di bl
 - v5.4.1: Cento carica anche l'archivio 2023, unisce le due annate senza duplicati e segnala annate mancanti.
 
 - v5.4.2: Cento segue il vero path_id dei filtri annuali e legge anche le liste cards alla radice del JSON.
+
+- v5.5: terza scheda La Radio in comune, annate 2019-2025, recupero annuale e player condiviso con Successo e Cento.

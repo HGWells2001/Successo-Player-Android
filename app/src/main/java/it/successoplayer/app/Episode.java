@@ -27,7 +27,8 @@ public final class Episode {
                    String dateDisplay, String webUrl, String audioUrl,
                    String downloadUrl, long durationMs, int episodeNumber, String program) {
         this.id = id;
-        this.program = RadioProgram.normalize(program);
+        this.program = CENTO_PROGRAM.equals(program) ? CENTO_PROGRAM
+                : RADIO_IN_COMUNE_PROGRAM.equals(program) ? RADIO_IN_COMUNE_PROGRAM : SUCCESSO_PROGRAM;
         this.title = title;
         this.description = description;
         this.dateIso = dateIso;
