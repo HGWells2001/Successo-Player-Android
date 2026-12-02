@@ -64,7 +64,7 @@ public final class RaiClient {
         List<Episode> result = parseCatalogCards(raw, program);
         String warning = "";
         if (RadioProgram.CENTO.equals(program)) {
-            // RaiPlay Sound's default program page exposes only its latest
+            // The default program page exposes only its latest
             // season (2024). The older season lives at its own public route.
             for (int year : new int[]{2024, 2023}) {
                 if (CentoArchive.hasYear(result, year)) continue;
