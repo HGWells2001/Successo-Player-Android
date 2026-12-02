@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
 
 public final class RaiClient {
     public static final String BASE = "https://www.raiplaysound.it";
-    public static final String PROGRAM = "successostorieevocidalnovecento";
+    public static final String PROGRAM = RadioProgram.SUCCESSO;
     public static final String PROGRAM_JSON = BASE + "/programmi/" + PROGRAM + ".json";
     public static final String PROGRAM_WEB = BASE + "/programmi/" + PROGRAM;
 
@@ -45,10 +45,15 @@ public final class RaiClient {
     }
 
     public static Catalog loadCatalog() throws Exception {
-        JSONObject root = getJson(PROGRAM_JSON);
+        return loadCatalog(PROGRAM);
+    }
+
+    public static Catalog loadCatalog(String requestedProgram) throws Exception {
+        String program = RadioProgram.normalize(requestedProgram);
+        JSONObject root = getJson(BASE + "/programmi/" + program + ".json");
         String programTitle = root.optJSONObject("podcast_info") != null
-                ? root.optJSONObject("podcast_info").optString("title", "Successo")
-                : "Successo";
+                ? root.optJSONObject("podcast_info").optString("title", RadioProgram.title(program))
+                : RadioProgram.title(program);
 
         JSONObject block = root.optJSONObject("block");
         if (block == null) throw new IllegalStateException("Catalogo delle puntate non riconosciuto.");
@@ -82,10 +87,12 @@ public final class RaiClient {
         }
 
         List<Episode> result = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
         for (JSONObject ep : raw) {
-            Episode parsed = parseEpisode(ep);
-            if (parsed != null) result.add(parsed);
+            Episode parsed = parseEpisode(ep, program);
+            if (parsed != null && seen.add(parsed.id)) result.add(parsed);
         }
+        if (result.isEmpty()) throw new IllegalStateException("Nessuna puntata ricevuta dalla Rai.");
 
         Collections.sort(result, new Comparator<Episode>() {
             @Override public int compare(Episode a, Episode b) {
@@ -97,7 +104,7 @@ public final class RaiClient {
         return new Catalog(programTitle, result);
     }
 
-    private static Episode parseEpisode(JSONObject ep) {
+    private static Episode parseEpisode(JSONObject ep, String program) {
         String id = ep.optString("uniquename", "");
         if (id.isEmpty()) return null;
         String title = ep.optString("episode_title", "");
@@ -119,7 +126,7 @@ public final class RaiClient {
             try { number = Integer.parseInt(track.optString("episode_number", "0")); } catch (Exception ignored) {}
         }
         String display = formatDate(date);
-        return new Episode(id, title, description, date, display, web, audioUrl, downloadUrl, durationMs, number);
+        return new Episode(id, title, description, date, display, web, audioUrl, downloadUrl, durationMs, number, program);
     }
 
     public static String resolveAudioUrl(Episode ep) throws Exception {
@@ -197,10 +204,11 @@ public final class RaiClient {
             throw new IllegalStateException("Errore catalogo: HTTP " + code);
         }
         StringBuilder sb = new StringBuilder();
-        try (InputStream in = new BufferedInputStream(c.getInputStream())) {
-            byte[] buf = new byte[32768];
+        try (java.io.Reader in = new java.io.InputStreamReader(
+                new BufferedInputStream(c.getInputStream()), java.nio.charset.StandardCharsets.UTF_8)) {
+            char[] buf = new char[16384];
             int n;
-            while ((n = in.read(buf)) >= 0) sb.append(new String(buf, 0, n, java.nio.charset.StandardCharsets.UTF_8));
+            while ((n = in.read(buf)) >= 0) sb.append(buf, 0, n);
         } finally {
             c.disconnect();
         }

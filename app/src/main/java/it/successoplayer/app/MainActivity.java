@@ -71,8 +71,15 @@ public final class MainActivity extends Activity implements AudioPlaybackService
     private static final String EPISODE_DOWNLOAD_FOLDER = "Successo - Storie e voci dal Novecento";
     private static final long CATALOG_CACHE_MS = 10L * 60L * 1000L;
     private static final Object CATALOG_CACHE_LOCK = new Object();
-    private static RaiClient.Catalog cachedCatalog;
-    private static long cachedCatalogAt;
+    private static final java.util.Map<String, RaiClient.Catalog> catalogCache = new java.util.HashMap<>();
+    private static final java.util.Map<String, Long> catalogCacheTimes = new java.util.HashMap<>();
+    private final java.util.Map<String, RaiClient.Catalog> loadedCatalogs = new java.util.HashMap<>();
+    private final Set<String> loadingPrograms = new HashSet<>();
+    private final ExecutorService catalogIo = Executors.newFixedThreadPool(2);
+    private String currentProgram = RadioProgram.SUCCESSO;
+    private Button tabSuccesso, tabCento;
+    private final java.util.Map<String, Integer> tabPositions = new java.util.HashMap<>();
+    private final java.util.Map<String, Integer> tabOffsets = new java.util.HashMap<>();
 
     private boolean appliedDaylightTheme;
     private final Handler themeHandler = new Handler(Looper.getMainLooper());
@@ -263,6 +270,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         setContentView(R.layout.activity_main);
 
         prefs = getSharedPreferences("successo_player", MODE_PRIVATE);
+        currentProgram = RadioProgram.normalize(prefs.getString("catalog_program", RadioProgram.SUCCESSO));
         playerExpanded = prefs.getBoolean("ui_player_expanded", false);
         apkUpdateDownloader = new ApkUpdateDownloader(this, prefs);
 
@@ -304,6 +312,9 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         LiveRadioScheduler.schedule(this);
 
         loadCatalog(false);
+        // Preload the other archive independently so history, queue and
+        // downloaded episodes from either program remain reachable.
+        requestCatalog(RadioProgram.other(currentProgram), false);
     }
 
     @Override
@@ -376,14 +387,10 @@ public final class MainActivity extends Activity implements AudioPlaybackService
 
         service.setShuffleEnabled(shuffleEnabled);
 
-        if (catalogLoaded) {
-            service.setFullCatalog(allEpisodes);
-            service.setQueue(
-                    shuffleEnabled ? visibleEpisodes : allEpisodes, shuffleEnabled);
-        }
-        refreshMoreMenuState();
-
         Episode active = service.getCurrentEpisode();
+        if (active != null) selectedEpisode = active;
+        refreshPlaybackCatalog();
+        refreshMoreMenuState();
 
         if (active != null) {
             Episode canonical = findEpisodeById(active.id);
@@ -407,12 +414,13 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         if (pendingAutoPlay && selectedEpisode != null) {
             pendingAutoPlay = false;
 
+            refreshPlaybackCatalog();
             service.selectEpisode(selectedEpisode);
             service.togglePlayPause();
             return;
         }
 
-        if (!catalogLoaded || allEpisodes.isEmpty()) return;
+        if (knownEpisodes().isEmpty()) return;
 
         String sessionId = prefs.getString("session_episode_id", "");
 
@@ -445,6 +453,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         updateSelectedUi(false);
         updateTimelineFromPosition(resumePosition, knownDurationMs);
 
+        refreshPlaybackCatalog();
         service.restoreSession(
                 restoreEpisode,
                 resumePosition,
@@ -497,7 +506,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
     }
 
     private void restoreSelectionFromState() {
-        if (allEpisodes.isEmpty()) return;
+        if (knownEpisodes().isEmpty()) return;
 
         if (selectedEpisode != null && selectedEpisode.id != null) {
             Episode canonical = findEpisodeById(selectedEpisode.id);
@@ -537,7 +546,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
     private Episode findEpisodeById(String id) {
         if (id == null || id.trim().isEmpty()) return null;
 
-        for (Episode episode : allEpisodes) {
+        for (Episode episode : knownEpisodes()) {
             if (episode != null
                     && episode.id != null
                     && episode.id.equals(id)) {
@@ -845,6 +854,8 @@ public final class MainActivity extends Activity implements AudioPlaybackService
 
     private void bindViews() {
         programSubtitle = findViewById(R.id.programSubtitle);
+        tabSuccesso = findViewById(R.id.tabSuccesso);
+        tabCento = findViewById(R.id.tabCento);
         countText = findViewById(R.id.countText);
         selectedTitle = findViewById(R.id.selectedTitle);
         selectedMeta = findViewById(R.id.selectedMeta);
@@ -885,6 +896,9 @@ public final class MainActivity extends Activity implements AudioPlaybackService
 
     private void configureUi() {
         configureSearch();
+        tabSuccesso.setOnClickListener(v -> switchProgram(RadioProgram.SUCCESSO));
+        tabCento.setOnClickListener(v -> switchProgram(RadioProgram.CENTO));
+        updateProgramTabs();
         moreMenuButton.setOnClickListener(v -> showMoreMenu());
         miniPlayButton.setOnClickListener(v -> playButton.performClick());
         miniNextButton.setOnClickListener(v -> nextButton.performClick());
@@ -1023,7 +1037,8 @@ public final class MainActivity extends Activity implements AudioPlaybackService
             totalTime.setText(formatTime(knownDurationMs));
             updateSelectedUi(true);
             if (bound) {
-                service.selectEpisode(selectedEpisode);
+                refreshPlaybackCatalog();
+            service.selectEpisode(selectedEpisode);
                 service.togglePlayPause();
             } else {
                 pendingAutoPlay = true;
@@ -1057,7 +1072,10 @@ public final class MainActivity extends Activity implements AudioPlaybackService
                 return;
             }
             Episode active = service.getCurrentEpisode();
-            if (active == null || !active.id.equals(selectedEpisode.id)) service.selectEpisode(selectedEpisode);
+            if (active == null || !active.id.equals(selectedEpisode.id)) {
+                refreshPlaybackCatalog();
+                service.selectEpisode(selectedEpisode);
+            }
             service.togglePlayPause();
         });
 
@@ -1177,76 +1195,144 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         refreshMoreMenuState();
     }
 
-    private void loadCatalog(boolean forceNetwork) {
-        setStatus("Aggiorno il catalogo…", true);
-
-        if (!forceNetwork) {
-            RaiClient.Catalog memoryCache = null;
-
-            synchronized (CATALOG_CACHE_LOCK) {
-                if (cachedCatalog != null
-                        && System.currentTimeMillis() - cachedCatalogAt < CATALOG_CACHE_MS) {
-                    memoryCache = cachedCatalog;
-                }
+    private List<Episode> knownEpisodes() {
+        List<Episode> result = new ArrayList<>();
+        Set<String> ids = new HashSet<>();
+        for (RaiClient.Catalog catalog : loadedCatalogs.values()) {
+            for (Episode episode : catalog.episodes) {
+                if (ids.add(episode.id)) result.add(episode);
             }
+        }
+        return result;
+    }
 
+    /** Browsing a different archive must not replace the active audio queue. */
+    private void refreshPlaybackCatalog() {
+        if (!bound || service == null || loadedCatalogs.isEmpty()) return;
+        service.setFullCatalog(knownEpisodes());
+        String playbackProgram = selectedEpisode == null ? currentProgram : selectedEpisode.program;
+        if (playbackProgram.equals(currentProgram) && catalogLoaded) {
+            service.setQueue(
+                    shuffleEnabled ? visibleEpisodes : allEpisodes, shuffleEnabled);
+        } else {
+            RaiClient.Catalog playback = loadedCatalogs.get(playbackProgram);
+            if (playback != null) {
+                // Preserve active-program filtering even when browsing elsewhere.
+                List<Episode> pool = new ArrayList<>();
+                for (Episode ep : playback.episodes) {
+                    if (!shuffleEnabled || ((!favoritesOnly || isFavorite(ep))
+                            && (!unlistenedOnly || !isListened(ep))
+                            && EpisodeSearch.matches(ep, searchQuery))) pool.add(ep);
+                }
+                service.setQueue(pool, shuffleEnabled);
+            }
+        }
+    }
+
+    private void updateProgramTabs() {
+        Button[] tabs = {tabSuccesso, tabCento};
+        String[] programs = {RadioProgram.SUCCESSO, RadioProgram.CENTO};
+        for (int i = 0; i < tabs.length; i++) {
+            boolean active = programs[i].equals(currentProgram);
+            tabs[i].setSelected(active);
+            tabs[i].setBackgroundResource(active ? R.drawable.shuffle_active_bg : R.drawable.button_bg);
+            tabs[i].setTextColor(getResources().getColor(active
+                    ? R.color.headerText : R.color.textPrimary, getTheme()));
+        }
+        programSubtitle.setText(RadioProgram.title(currentProgram));
+    }
+
+    private void switchProgram(String program) {
+        program = RadioProgram.normalize(program);
+        if (program.equals(currentProgram)) {
+            if (!catalogLoaded && !loadingPrograms.contains(program)) loadCatalog(true);
+            return;
+        }
+        tabPositions.put(currentProgram, episodeList.getFirstVisiblePosition());
+        View first = episodeList.getChildAt(0);
+        tabOffsets.put(currentProgram, first == null ? 0 : first.getTop());
+        currentProgram = program;
+        prefs.edit().putString("catalog_program", program).apply();
+        pendingListPosition = tabPositions.containsKey(program) ? tabPositions.get(program) : 0;
+        updateProgramTabs();
+        catalogLoaded = false;
+        allEpisodes.clear();
+        visibleEpisodes.clear();
+        adapter.setItems(visibleEpisodes);
+        countText.setText("Catalogo");
+        selectedVisibleIndex = -1;
+        loadCatalog(false);
+    }
+
+    private void loadCatalog(boolean forceNetwork) {
+        requestCatalog(currentProgram, forceNetwork);
+    }
+
+    private void requestCatalog(String program, boolean forceNetwork) {
+        if (destroyed) return;
+        if (program.equals(currentProgram)) setStatus("Aggiorno il catalogo…", true);
+        if (!forceNetwork) {
+            RaiClient.Catalog memoryCache = loadedCatalogs.get(program);
+            synchronized (CATALOG_CACHE_LOCK) {
+                Long at = catalogCacheTimes.get(program);
+                if (memoryCache == null && at != null
+                        && System.currentTimeMillis() - at < CATALOG_CACHE_MS)
+                    memoryCache = catalogCache.get(program);
+            }
             if (memoryCache != null) {
-                applyCatalog(memoryCache, "Catalogo ripristinato");
+                receiveCatalog(program, memoryCache, "Catalogo ripristinato");
                 return;
             }
         }
-
-        io.execute(() -> {
+        if (!loadingPrograms.add(program)) return;
+        catalogIo.execute(() -> {
             try {
-                RaiClient.Catalog catalog = RaiClient.loadCatalog();
-
+                RaiClient.Catalog catalog = RaiClient.loadCatalog(program);
                 synchronized (CATALOG_CACHE_LOCK) {
-                    cachedCatalog = catalog;
-                    cachedCatalogAt = System.currentTimeMillis();
+                    catalogCache.put(program, catalog);
+                    catalogCacheTimes.put(program, System.currentTimeMillis());
                 }
-
-                EpisodeWatchState.markLatestSeen(
-                        getApplicationContext(),
-                        catalog.episodes
-                );
-
-                postUi(() -> applyCatalog(catalog, "Catalogo aggiornato"));
-
+                // The daily notification still belongs exclusively to Successo.
+                if (RadioProgram.SUCCESSO.equals(program)) {
+                    EpisodeWatchState.markLatestSeen(getApplicationContext(), catalog.episodes);
+                }
+                postUi(() -> {
+                    loadingPrograms.remove(program);
+                    receiveCatalog(program, catalog, "Catalogo aggiornato");
+                });
             } catch (Exception e) {
                 postUi(() -> {
-                    setStatus("Errore catalogo: " + message(e), false);
+                    loadingPrograms.remove(program);
+                    if (program.equals(currentProgram)) {
+                        setStatus("Errore catalogo: " + message(e) + " · Tocca la scheda per riprovare", false);
+                    }
                 });
             }
         });
     }
 
-    private void applyCatalog(RaiClient.Catalog catalog, String status) {
+    private void receiveCatalog(String program, RaiClient.Catalog catalog, String status) {
         if (catalog == null || destroyed) return;
-
-        allEpisodes.clear();
-        allEpisodes.addAll(catalog.episodes);
-
-        catalogLoaded = true;
-
-        programSubtitle.setText(catalog.title);
-
-        restoreSelectionFromState();
-        applyFilter();
-
-        if (pendingListPosition > 0 && !visibleEpisodes.isEmpty()) {
-            episodeList.setSelection(
-                    Math.min(
-                            pendingListPosition,
-                            visibleEpisodes.size() - 1
-                    )
-            );
+        loadedCatalogs.put(program, catalog);
+        if (program.equals(currentProgram)) {
+            allEpisodes.clear();
+            allEpisodes.addAll(catalog.episodes);
+            catalogLoaded = true;
+            programSubtitle.setText(catalog.title);
+            if (selectedEpisode == null) restoreSelectionFromState();
+            applyFilter();
+            int position = Math.min(pendingListPosition, Math.max(0, visibleEpisodes.size()-1));
+            if (!visibleEpisodes.isEmpty()) {
+                Integer offset = tabOffsets.get(program);
+                episodeList.setSelectionFromTop(position, offset == null ? 0 : offset);
+            }
+            pendingListPosition = 0;
+            setStatus(status, false);
+        } else if (selectedEpisode == null) {
+            restoreSelectionFromState();
         }
-
         synchronizePlaybackService();
-        if (shuffleEnabled) scrollToShuffleSelection();
         refreshOfflineLibraryState();
-
-        setStatus(status, false);
     }
 
     private void applyFilter() {
@@ -1311,10 +1397,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         updateUnlistenedFilterButton();
         // Keep the service's shuffle pool identical to the filtered list.
         // Changing a filter never restarts the player or clears the filter.
-        if (bound && service != null && catalogLoaded) {
-            service.setQueue(
-                    shuffleEnabled ? visibleEpisodes : allEpisodes, shuffleEnabled);
-        }
+        refreshPlaybackCatalog();
     }
 
     private boolean isFavorite(Episode episode) {
@@ -1812,6 +1895,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         }
 
         if (bound) {
+            refreshPlaybackCatalog();
             service.selectEpisode(episode);
             service.togglePlayPause();
         } else {
@@ -1861,6 +1945,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         updateSelectedUi(true);
         episodeList.setSelection(Math.max(0, idx - 2));
         if (bound) {
+            refreshPlaybackCatalog();
             service.selectEpisode(selectedEpisode);
             if (autoPlay) service.togglePlayPause();
         }
@@ -1897,8 +1982,8 @@ public final class MainActivity extends Activity implements AudioPlaybackService
      */
     /** Reconcile UI badges against successful DownloadManager records, off the UI thread. */
     private void refreshOfflineLibraryState() {
-        if (!catalogLoaded || destroyed) return;
-        final List<Episode> snapshot = new ArrayList<>(allEpisodes);
+        if (loadedCatalogs.isEmpty() || destroyed) return;
+        final List<Episode> snapshot = knownEpisodes();
         io.execute(() -> {
             List<OfflineEpisodeLibrary.Item> completed =
                     OfflineEpisodeLibrary.scan(getApplicationContext(), snapshot);
@@ -1947,7 +2032,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
             return;
         }
         setStatus("Cerco le puntate scaricate…", true);
-        final List<Episode> snapshot = new ArrayList<>(allEpisodes);
+        final List<Episode> snapshot = knownEpisodes();
         io.execute(() -> {
             List<OfflineEpisodeLibrary.Item> downloaded =
                     OfflineEpisodeLibrary.scan(this, snapshot);
@@ -2049,6 +2134,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         if (selectedVisibleIndex >= 0) {
             episodeList.setSelectionFromTop(selectedVisibleIndex, 0);
         }
+        refreshPlaybackCatalog();
         service.selectDownloadedEpisode(item.episode, uri);
         service.togglePlayPause();
     }
@@ -2122,10 +2208,11 @@ public final class MainActivity extends Activity implements AudioPlaybackService
                 String url = RaiClient.resolveAudioUrl(ep);
                 String ext = RaiClient.extensionFor(url, "");
                 String date = ep.dateIso == null ? "" : ep.dateIso;
-                String filename = RaiClient.safeName((date.isEmpty() ? "" : date + " - ") + ep.title) + ext;
+                String filename = RaiClient.safeName(RadioProgram.downloadPrefix(ep.program)
+                        + (date.isEmpty() ? "" : date + " - ") + ep.title) + ext;
                 DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
                 req.setTitle(ep.title);
-                req.setDescription("Successo · Puntata");
+                req.setDescription(RadioProgram.title(ep.program) + " · Puntata");
                 req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                 req.setAllowedOverMetered(true);
                 req.setAllowedOverRoaming(false);
@@ -2549,6 +2636,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
 
         unbindPlaybackService();
 
+        catalogIo.shutdownNow();
         io.shutdownNow();
 
         super.onDestroy();

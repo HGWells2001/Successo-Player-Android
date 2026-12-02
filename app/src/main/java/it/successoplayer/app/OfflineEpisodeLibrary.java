@@ -91,12 +91,21 @@ final class OfflineEpisodeLibrary {
         for (Episode ep : matches) {
             String date = ep.dateIso == null ? "" : ep.dateIso;
             String filename = RaiClient.safeName(
-                    (date.isEmpty() ? "" : date + " - ") + ep.title);
+                    RadioProgram.downloadPrefix(ep.program)
+                            + (date.isEmpty() ? "" : date + " - ") + ep.title);
             if (name.equalsIgnoreCase(filename + ".mp3")
                     || name.equalsIgnoreCase(filename + ".m4a")
                     || name.equalsIgnoreCase(filename + ".aac")) return ep;
         }
-        return matches.size() == 1 ? matches.get(0) : null;
+        // A Cento filename must not match an older Successo download by title.
+        boolean centoFile = name.startsWith(RadioProgram.downloadPrefix(RadioProgram.CENTO));
+        Episode only = null;
+        for (Episode ep : matches) {
+            if (RadioProgram.CENTO.equals(ep.program) != centoFile) continue;
+            if (only != null) return null;
+            only = ep;
+        }
+        return only;
     }
 
     static Uri uriFor(Context context, Item item) {

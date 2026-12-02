@@ -72,6 +72,37 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/programTabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="6dp">
+        <Button
+            android:id="@+id/tabSuccesso"
+            style="@style/ControlButton"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="48dp"
+            android:minWidth="0dp"
+            android:text="Successo"
+            android:textAllCaps="false"
+            android:textSize="13sp"
+            android:contentDescription="Catalogo Successo" />
+        <Button
+            android:id="@+id/tabCento"
+            style="@style/ControlButton"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="48dp"
+            android:minWidth="0dp"
+            android:layout_marginLeft="5dp"
+            android:text="Cento · Un secolo di radio"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            android:contentDescription="Catalogo Cento un secolo di Radio" />
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/searchPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

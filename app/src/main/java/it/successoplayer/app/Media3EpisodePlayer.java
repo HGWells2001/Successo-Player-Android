@@ -37,6 +37,7 @@ final class Media3EpisodePlayer {
     private boolean released;
     private String episodeId = "";
     private String episodeTitle = "";
+    private String program = RadioProgram.SUCCESSO;
     private final String artworkUri;
 
     Media3EpisodePlayer(Context context) {
@@ -82,6 +83,7 @@ final class Media3EpisodePlayer {
     void setEpisodeInfo(Episode episode) {
         episodeId = episode == null || episode.id == null ? "" : episode.id;
         episodeTitle = episode == null || episode.title == null ? "" : episode.title;
+        program = episode == null ? RadioProgram.SUCCESSO : episode.program;
     }
 
     void clearCallbacks() {
@@ -94,8 +96,8 @@ final class Media3EpisodePlayer {
     private MediaItem item(Uri uri) {
         MediaMetadata meta = new MediaMetadata.Builder()
                 .setTitle(episodeTitle)
-                .setArtist("Successo · Storie e voci dal Novecento")
-                .setAlbumTitle("Successo · Storie e voci dal Novecento")
+                .setArtist(RadioProgram.title(program))
+                .setAlbumTitle(RadioProgram.title(program))
                 .setArtworkUri(Uri.parse(artworkUri))
                 .build();
         return new MediaItem.Builder()
