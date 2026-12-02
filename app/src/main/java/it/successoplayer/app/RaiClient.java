@@ -38,9 +38,14 @@ public final class RaiClient {
     public static final class Catalog {
         public final String title;
         public final List<Episode> episodes;
+        public final String warning;
         Catalog(String title, List<Episode> episodes) {
+            this(title, episodes, "");
+        }
+        Catalog(String title, List<Episode> episodes, String warning) {
             this.title = title;
             this.episodes = episodes;
+            this.warning = warning;
         }
     }
 
@@ -55,6 +60,36 @@ public final class RaiClient {
                 ? root.optJSONObject("podcast_info").optString("title", RadioProgram.title(program))
                 : RadioProgram.title(program);
 
+        List<JSONObject> raw = readCatalogCards(root);
+        List<Episode> result = parseCatalogCards(raw, program);
+        String warning = "";
+        if (RadioProgram.CENTO.equals(program)) {
+            // RaiPlay Sound's default program page exposes only its latest
+            // season (2024). The older season lives at its own public route.
+            for (int year : new int[]{2024, 2023}) {
+                if (CentoArchive.hasYear(result, year)) continue;
+                try {
+                    String seasonPath = CentoArchive.seasonJsonUrl(BASE, program, year);
+                    List<Episode> season = parseCatalogCards(
+                            readCatalogCards(getJson(seasonPath)), program);
+                    if (!CentoArchive.hasYear(season, year)) {
+                        throw new IllegalStateException("Annata non restituita dal server");
+                    }
+                    result = CentoArchive.merge(result, season);
+                } catch (Exception e) {
+                    if (e instanceof InterruptedException) throw e;
+                    warning += (warning.isEmpty() ? "" : " · ")
+                            + "Puntate " + year + " non disponibili; tocca Cento per riprovare";
+                }
+            }
+        }
+        if (result.isEmpty()) throw new IllegalStateException("Nessuna puntata ricevuta dalla Rai.");
+        // Preserve the original descending date/episode ordering for both archives.
+        result = CentoArchive.merge(result, Collections.emptyList());
+        return new Catalog(programTitle, result, warning);
+    }
+
+    private static List<JSONObject> readCatalogCards(JSONObject root) throws Exception {
         JSONObject block = root.optJSONObject("block");
         if (block == null) throw new IllegalStateException("Catalogo delle puntate non riconosciuto.");
 
@@ -85,23 +120,17 @@ public final class RaiClient {
                 if (ep != null) raw.add(ep);
             }
         }
+        return raw;
+    }
 
+    private static List<Episode> parseCatalogCards(List<JSONObject> cards, String program) {
         List<Episode> result = new ArrayList<>();
         java.util.Set<String> seen = new java.util.HashSet<>();
-        for (JSONObject ep : raw) {
+        for (JSONObject ep : cards) {
             Episode parsed = parseEpisode(ep, program);
             if (parsed != null && seen.add(parsed.id)) result.add(parsed);
         }
-        if (result.isEmpty()) throw new IllegalStateException("Nessuna puntata ricevuta dalla Rai.");
-
-        Collections.sort(result, new Comparator<Episode>() {
-            @Override public int compare(Episode a, Episode b) {
-                int d = b.dateIso.compareTo(a.dateIso);
-                if (d != 0) return d;
-                return Integer.compare(b.episodeNumber, a.episodeNumber);
-            }
-        });
-        return new Catalog(programTitle, result);
+        return result;
     }
 
     private static Episode parseEpisode(JSONObject ep, String program) {
@@ -121,6 +150,12 @@ public final class RaiClient {
 
         JSONObject track = ep.optJSONObject("track_info");
         String date = track != null ? track.optString("date", "") : "";
+        if (date.isEmpty() && RadioProgram.CENTO.equals(program)) {
+            Matcher broadcast = Pattern.compile("(?i)-del-(\\d{2})(\\d{2})(\\d{4})-").matcher(web);
+            if (broadcast.find()) {
+                date = broadcast.group(3) + "-" + broadcast.group(2) + "-" + broadcast.group(1);
+            }
+        }
         int number = 0;
         if (track != null) {
             try { number = Integer.parseInt(track.optString("episode_number", "0")); } catch (Exception ignored) {}

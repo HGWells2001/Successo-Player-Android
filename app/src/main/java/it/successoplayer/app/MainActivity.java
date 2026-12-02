@@ -1245,7 +1245,9 @@ public final class MainActivity extends Activity implements AudioPlaybackService
     private void switchProgram(String program) {
         program = RadioProgram.normalize(program);
         if (program.equals(currentProgram)) {
-            if (!catalogLoaded && !loadingPrograms.contains(program)) loadCatalog(true);
+            RaiClient.Catalog catalog = loadedCatalogs.get(program);
+            if ((!catalogLoaded || (catalog != null && !catalog.warning.isEmpty()))
+                    && !loadingPrograms.contains(program)) loadCatalog(true);
             return;
         }
         tabPositions.put(currentProgram, episodeList.getFirstVisiblePosition());
@@ -1279,7 +1281,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
                         && System.currentTimeMillis() - at < CATALOG_CACHE_MS)
                     memoryCache = catalogCache.get(program);
             }
-            if (memoryCache != null) {
+            if (memoryCache != null && memoryCache.warning.isEmpty()) {
                 receiveCatalog(program, memoryCache, "Catalogo ripristinato");
                 return;
             }
@@ -1289,8 +1291,10 @@ public final class MainActivity extends Activity implements AudioPlaybackService
             try {
                 RaiClient.Catalog catalog = RaiClient.loadCatalog(program);
                 synchronized (CATALOG_CACHE_LOCK) {
-                    catalogCache.put(program, catalog);
-                    catalogCacheTimes.put(program, System.currentTimeMillis());
+                    if (catalog.warning.isEmpty()) {
+                        catalogCache.put(program, catalog);
+                        catalogCacheTimes.put(program, System.currentTimeMillis());
+                    }
                 }
                 // The daily notification still belongs exclusively to Successo.
                 if (RadioProgram.SUCCESSO.equals(program)) {
@@ -1327,7 +1331,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
                 episodeList.setSelectionFromTop(position, offset == null ? 0 : offset);
             }
             pendingListPosition = 0;
-            setStatus(status, false);
+            setStatus(catalog.warning.isEmpty() ? status : catalog.warning, false);
         } else if (selectedEpisode == null) {
             restoreSelectionFromState();
         }

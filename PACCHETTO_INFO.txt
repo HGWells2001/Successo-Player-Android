@@ -74,3 +74,5 @@ Successo Player Android v3.9 - 2253 proverbi del giorno e player schermata di bl
 - v5.3.3: ripristinata la registrazione della MediaSession nel MediaSessionService per notifiche, controlli blocco schermo e servizio foreground gestiti da Media3.
 
 - v5.4: archivio Cento un secolo di Radio (2023-2024), due schede, unico lettore, coda e download compatibili con entrambi i programmi.
+
+- v5.4.1: Cento carica anche l'archivio 2023, unisce le due annate senza duplicati e segnala annate mancanti.

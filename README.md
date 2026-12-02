@@ -4,6 +4,14 @@ Player Android non ufficiale dedicato a **“Successo. Storie e voci dal Novecen
 
 ## Versione corrente
 
+**v5.4.1 – Cento: entrambe le annate**
+
+- Caricamento dell'archivio 2023 attraverso il percorso dedicato di RaiPlay Sound, oltre al catalogo principale del 2024.
+- Fusione delle puntate per ID e ordinamento cronologico, senza alterare preferiti e segnalibri.
+- Se il server non restituisce un'annata, avviso e possibilità di riprovare toccando la scheda Cento.
+
+## Novità della v5.4
+
 **v5.4 – Due archivi radiofonici**
 
 ## Novità della v5.4

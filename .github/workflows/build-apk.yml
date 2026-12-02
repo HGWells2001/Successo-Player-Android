@@ -111,8 +111,8 @@ jobs:
           path = Path('app/build.gradle')
           gradle = path.read_text(encoding='utf-8')
           # Il contatore GitHub e' persistente tra esecuzioni della stessa workflow.
-          # La base v5.4 supera tutte le build firmate precedenti.
-          code = 54000 + int(os.environ['GITHUB_RUN_NUMBER'])
+          # La base v5.4.1 supera tutte le build firmate precedenti.
+          code = 54100 + int(os.environ['GITHUB_RUN_NUMBER'])
           assert code > 42500 and code < 2100000000
           gradle, changed = re.subn(r'versionCode\s+\d+', f'versionCode {code}', gradle, count=1)
           assert changed == 1
@@ -251,6 +251,10 @@ jobs:
         shell: bash
         run: python3 tools/check_program_tabs.py
 
+      - name: Verifica recupero annate Cento e deduplicazione
+        shell: bash
+        run: python3 tools/check_cento_seasons.py
+
       - name: Compila release (non firmata)
         shell: bash
         run: gradle --no-daemon --stacktrace :app:assembleRelease
@@ -315,6 +319,7 @@ jobs:
 
           APK Android firmato con la chiave permanente del progetto.
 
+          - v5.4.1: recupero archivio Cento 2023, fusione con 2024 e avvisi per annate mancanti.
           - v5.4: schede Successo e Cento un secolo di Radio, archivi separati e player comune.
           - v5.3.3: registrazione MediaSession ripristinata per notifica media, lockscreen e foreground playback.
           - v5.3.2: niente scorrimento dell'elenco quando si tocca una puntata; Shuffle automatico preservato.
