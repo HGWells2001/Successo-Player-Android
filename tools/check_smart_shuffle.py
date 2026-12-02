@@ -12,7 +12,11 @@ assert "service.pickNextShuffleEpisode(selectedEpisode)" in activity
 assert "shuffleEnabled ? visibleEpisodes : allEpisodes, shuffleEnabled" in activity
 assert 'revealShuffleSelectionIfHidden' not in activity
 assert "playEpisodeFromAutoMode(randomEpisode);" in activity
-assert "if (shuffleEnabled) scrollToShuffleSelection();" in activity
+callback=activity.split("@Override public void onEpisode(Episode episode) {",1)[1].split("@Override public void onListenedChanged(",1)[0]
+assert "if (shuffleEnabled && !originatedFromTap)" in callback
+assert "scrollToShuffleSelection();" in callback
+assert "episodeList.setSelection" not in callback
+assert "episode.program.equals(candidate.program)" in service
 assert 'shuffleCycle.setPool(ids)' in service
 assert 'shuffleCycle.restorePlayed(' in service
 assert 'KEY_SHUFFLE_PLAYED' in service and 'KEY_SHUFFLE_POOL' in service
