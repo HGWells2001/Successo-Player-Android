@@ -13,11 +13,14 @@ offline=(src/"OfflineEpisodeLibrary.java").read_text(encoding="utf-8")
 xml=ET.parse(root/"app/src/main/res/layout/activity_main.xml")
 ns="{http://schemas.android.com/apk/res/android}"
 ids={v.attrib.get(ns+"id"):v for v in xml.iter()}
-for key in ("tabSuccesso","tabCento"):
+for key in ("tabSuccesso","tabCento","tabRadioInComune"):
     assert ids["@+id/"+key].tag=="Button"
-    assert ids["@+id/"+key].attrib[ns+"layout_weight"]=="1"
+    assert float(ids["@+id/"+key].attrib[ns+"layout_weight"])>0
 assert 'tabSuccesso.setOnClickListener(v -> switchProgram(RadioProgram.SUCCESSO));' in main
 assert 'tabCento.setOnClickListener(v -> switchProgram(RadioProgram.CENTO));' in main
+assert 'tabRadioInComune.setOnClickListener(v -> switchProgram(RadioProgram.RADIO_IN_COMUNE));' in main
+assert 'String[] programs = RadioProgram.all();' in main
+assert 'for (String program : RadioProgram.all())' in main
 switch=main.split("private void switchProgram(String program)",1)[1].split("private void loadCatalog(",1)[0]
 assert "stopPlayback" not in switch and "service.selectEpisode" not in switch
 assert "currentProgram = program;" in switch
@@ -42,4 +45,4 @@ with tempfile.TemporaryDirectory() as tmp:
         str(src/"Episode.java"),str(src/"RadioProgram.java"),
         str(root/"tools/tests/RadioProgramTest.java")],check=True)
     subprocess.run(["java","-cp",tmp,"it.successoplayer.app.RadioProgramTest"],check=True)
-print("OK: two archive tabs, isolated loading, shared media session, program-specific queues.")
+print("OK: three archive tabs, isolated loading, shared media session, program-specific queues.")

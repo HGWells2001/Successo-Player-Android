@@ -77,7 +77,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
     private final Set<String> loadingPrograms = new HashSet<>();
     private final ExecutorService catalogIo = Executors.newFixedThreadPool(2);
     private String currentProgram = RadioProgram.SUCCESSO;
-    private Button tabSuccesso, tabCento;
+    private Button tabSuccesso, tabCento, tabRadioInComune;
     private final java.util.Map<String, Integer> tabPositions = new java.util.HashMap<>();
     private final java.util.Map<String, Integer> tabOffsets = new java.util.HashMap<>();
 
@@ -312,9 +312,11 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         LiveRadioScheduler.schedule(this);
 
         loadCatalog(false);
-        // Preload the other archive independently so history, queue and
-        // downloaded episodes from either program remain reachable.
-        requestCatalog(RadioProgram.other(currentProgram), false);
+        // Preload the other archives independently so saved episodes
+        // and the queue remain reachable across all three programs.
+        for (String program : RadioProgram.all()) {
+            if (!program.equals(currentProgram)) requestCatalog(program, false);
+        }
     }
 
     @Override
@@ -856,6 +858,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         programSubtitle = findViewById(R.id.programSubtitle);
         tabSuccesso = findViewById(R.id.tabSuccesso);
         tabCento = findViewById(R.id.tabCento);
+        tabRadioInComune = findViewById(R.id.tabRadioInComune);
         countText = findViewById(R.id.countText);
         selectedTitle = findViewById(R.id.selectedTitle);
         selectedMeta = findViewById(R.id.selectedMeta);
@@ -898,6 +901,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         configureSearch();
         tabSuccesso.setOnClickListener(v -> switchProgram(RadioProgram.SUCCESSO));
         tabCento.setOnClickListener(v -> switchProgram(RadioProgram.CENTO));
+        tabRadioInComune.setOnClickListener(v -> switchProgram(RadioProgram.RADIO_IN_COMUNE));
         updateProgramTabs();
         moreMenuButton.setOnClickListener(v -> showMoreMenu());
         miniPlayButton.setOnClickListener(v -> playButton.performClick());
@@ -1230,8 +1234,8 @@ public final class MainActivity extends Activity implements AudioPlaybackService
     }
 
     private void updateProgramTabs() {
-        Button[] tabs = {tabSuccesso, tabCento};
-        String[] programs = {RadioProgram.SUCCESSO, RadioProgram.CENTO};
+        Button[] tabs = {tabSuccesso, tabCento, tabRadioInComune};
+        String[] programs = RadioProgram.all();
         for (int i = 0; i < tabs.length; i++) {
             boolean active = programs[i].equals(currentProgram);
             tabs[i].setSelected(active);

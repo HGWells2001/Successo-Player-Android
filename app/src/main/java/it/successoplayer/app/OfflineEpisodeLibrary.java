@@ -97,11 +97,11 @@ final class OfflineEpisodeLibrary {
                     || name.equalsIgnoreCase(filename + ".m4a")
                     || name.equalsIgnoreCase(filename + ".aac")) return ep;
         }
-        // A Cento filename must not match an older Successo download by title.
-        boolean centoFile = name.startsWith(RadioProgram.downloadPrefix(RadioProgram.CENTO));
+        // Never match a download from another archive just by its title.
+        String downloadProgram = RadioProgram.programForDownload(name);
         Episode only = null;
         for (Episode ep : matches) {
-            if (RadioProgram.CENTO.equals(ep.program) != centoFile) continue;
+            if (!downloadProgram.equals(ep.program)) continue;
             if (only != null) return null;
             only = ep;
         }

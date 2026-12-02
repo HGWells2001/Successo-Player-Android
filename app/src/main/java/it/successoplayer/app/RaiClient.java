@@ -63,31 +63,24 @@ public final class RaiClient {
         List<JSONObject> raw = readCatalogCards(root);
         List<Episode> result = parseCatalogCards(raw, program);
         String warning = "";
-        if (RadioProgram.CENTO.equals(program)) {
-            // The web route is not the JSON endpoint. The root catalog's
-            // filters map each season's weblink to its actual path_id.
-            for (int year : new int[]{2024, 2023}) {
+        int[] years = RadioProgram.years(program);
+        List<String> missingYears = new ArrayList<>();
+        for (int year : years) {
+            // Read every older archive separately, even if the root contains
+            // some episodes of that year. The root normally covers the latest year.
+            if (year == years[0] && CentoArchive.hasYear(result, year)) continue;
+            try {
                 String discoveredPath = findSeasonPath(root, program, year);
-                // Always fetch the older season if a filter advertises it,
-                // even if the primary catalog already contains one old item.
-                if (year == 2024 && CentoArchive.hasYear(result, year)) continue;
-                if (discoveredPath.isEmpty() && CentoArchive.hasYear(result, year)) continue;
-                try {
-                    String seasonPath = discoveredPath.isEmpty()
-                            ? CentoArchive.seasonJsonUrl(BASE, program, year)
-                            : absoluteUrl(discoveredPath);
-                    List<Episode> season = parseCatalogCards(
-                            readCatalogCards(getJson(seasonPath)), program);
-                    if (!CentoArchive.hasYear(season, year)) {
-                        throw new IllegalStateException("Annata non restituita dal server");
-                    }
-                    result = CentoArchive.merge(result, season);
-                } catch (Exception e) {
-                    if (e instanceof InterruptedException) throw e;
-                    warning += (warning.isEmpty() ? "" : " · ")
-                            + "Puntate " + year + " non disponibili; tocca Cento per riprovare";
-                }
+                List<Episode> season = loadSeason(program, year, discoveredPath);
+                result = CentoArchive.merge(result, season);
+            } catch (Exception e) {
+                if (e instanceof InterruptedException) throw e;
+                missingYears.add(String.valueOf(year));
             }
+        }
+        if (!missingYears.isEmpty()) {
+            warning = "Annate non recuperate: " + String.join(", ", missingYears)
+                    + " · Tocca " + RadioProgram.tabTitle(program) + " per riprovare";
         }
         if (result.isEmpty()) throw new IllegalStateException("Nessuna puntata ricevuta dalla Rai.");
         // Preserve the original descending date/episode ordering for both archives.
@@ -95,18 +88,55 @@ public final class RaiClient {
         return new Catalog(programTitle, result, warning);
     }
 
-    private static String findSeasonPath(JSONObject root, String program, int year) {
-        JSONArray filters = root.optJSONArray("filters");
-        if (filters == null && root.optJSONObject("block") != null) {
-            filters = root.optJSONObject("block").optJSONArray("filters");
+    private static List<Episode> loadSeason(String program, int year, String discoveredPath)
+            throws Exception {
+        // Prefer the actual filter target. The public route is a fallback,
+        // never the only source used when the catalog advertises a path_id.
+        java.util.Set<String> candidates = new java.util.LinkedHashSet<>();
+        if (!discoveredPath.isEmpty()) candidates.add(absoluteUrl(discoveredPath));
+        candidates.add(CentoArchive.seasonJsonUrl(BASE, program, year));
+        Exception last = null;
+        for (String seasonPath : candidates) {
+            try {
+                List<Episode> season = parseCatalogCards(
+                        readCatalogCards(getJson(seasonPath)), program);
+                if (CentoArchive.hasYear(season, year)) return season;
+                last = new IllegalStateException("Annata non restituita dal server: " + year);
+            } catch (Exception e) {
+                if (e instanceof InterruptedException) throw e;
+                last = e;
+            }
         }
-        if (filters == null) return "";
-        for (int i = 0; i < filters.length(); i++) {
-            JSONObject filter = filters.optJSONObject(i);
-            if (filter == null) continue;
+        throw new IllegalStateException("Archivio annuale non raggiungibile: " + year, last);
+    }
+
+    private static String findSeasonPath(JSONObject root, String program, int year) {
+        // Catalogs may nest filters under block or within filter groups.
+        // Traverse containers rather than depending on one fixed JSON shape.
+        return findSeasonPathIn(root, program, year, 0);
+    }
+
+    private static String findSeasonPathIn(Object node, String program, int year, int depth) {
+        if (node == null || depth > 12) return "";
+        if (node instanceof JSONObject) {
+            JSONObject filter = (JSONObject) node;
             String path = CentoArchive.matchSeasonPath(
                     filter.optString("weblink", ""), filter.optString("path_id", ""), program, year);
             if (!path.isEmpty()) return path;
+            java.util.Iterator<String> keys = filter.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                // Do not scan hundreds of episode cards for a season filter.
+                if ("cards".equals(key) || "episodes".equals(key)) continue;
+                String found = findSeasonPathIn(filter.opt(key), program, year, depth + 1);
+                if (!found.isEmpty()) return found;
+            }
+        } else if (node instanceof JSONArray) {
+            JSONArray array = (JSONArray) node;
+            for (int i = 0; i < array.length(); i++) {
+                String found = findSeasonPathIn(array.opt(i), program, year, depth + 1);
+                if (!found.isEmpty()) return found;
+            }
         }
         return "";
     }
@@ -185,7 +215,7 @@ public final class RaiClient {
 
         JSONObject track = ep.optJSONObject("track_info");
         String date = track != null ? track.optString("date", "") : "";
-        if (date.isEmpty() && RadioProgram.CENTO.equals(program)) {
+        if (date.isEmpty() && !RadioProgram.SUCCESSO.equals(program)) {
             Matcher broadcast = Pattern.compile("(?i)-del-(\\d{2})(\\d{2})(\\d{4})-").matcher(web);
             if (broadcast.find()) {
                 date = broadcast.group(3) + "-" + broadcast.group(2) + "-" + broadcast.group(1);
@@ -201,7 +231,7 @@ public final class RaiClient {
 
     public static String resolveAudioUrl(Episode ep) throws Exception {
         String candidate = !empty(ep.downloadUrl) ? ep.downloadUrl : ep.audioUrl;
-        if (empty(candidate) && RadioProgram.CENTO.equals(ep.program)
+        if (empty(candidate) && !RadioProgram.SUCCESSO.equals(ep.program)
                 && ep.webUrl != null && ep.webUrl.startsWith(BASE + "/audio/")) {
             String detailPath = ep.webUrl.replaceFirst("\\.html(?:[?#].*)?$", ".json");
             if (!detailPath.equals(ep.webUrl)) {

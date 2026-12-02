@@ -28,6 +28,15 @@ public final class CentoArchiveTest {
                 "never select wrong season");
         check(CentoArchive.matchSeasonPath(web,"",RadioProgram.CENTO,2023).isEmpty(),
                 "missing path cannot select filter");
+        for (int year : RadioProgram.years(RadioProgram.RADIO_IN_COMUNE)) {
+            String comuneWeb = "https://www.raiplaysound.it/programmi/laradioincomune/puntate/" + year;
+            check(CentoArchive.seasonJsonUrl("https://www.raiplaysound.it",
+                    RadioProgram.RADIO_IN_COMUNE,year).equals(comuneWeb+".json"),"comune route "+year);
+            check(CentoArchive.matchSeasonPath(comuneWeb,opaque,RadioProgram.RADIO_IN_COMUNE,year)
+                    .equals(opaque),"comune filter "+year);
+            check(CentoArchive.matchSeasonPath(comuneWeb,opaque,RadioProgram.CENTO,year)
+                    .isEmpty(),"wrong program "+year);
+        }
         List<Episode> merged=CentoArchive.merge(primary,Arrays.asList(first,current,older,first));
         check(merged.size()==3,"unique IDs");
         check(merged.get(0)==current && merged.get(1)==older && merged.get(2)==first,"newest first");

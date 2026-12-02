@@ -10,16 +10,20 @@ final class CentoArchive {
     private CentoArchive() {}
 
     static String seasonJsonUrl(String base, String program, int year) {
-        return base + "/programmi/" + program + "/puntate/puntate-" + year + ".json";
+        String slug = RadioProgram.CENTO.equals(program) ? "puntate-" + year : String.valueOf(year);
+        return base + "/programmi/" + program + "/puntate/" + slug + ".json";
     }
 
     static String matchSeasonPath(String weblink, String pathId, String program, int year) {
         if (weblink == null || pathId == null || pathId.trim().isEmpty()) return "";
         String link = weblink.toLowerCase(java.util.Locale.ROOT).replaceFirst("[?#].*$", "");
-        String suffix = "/puntate/puntate-" + year;
+        String suffix = "/puntate/" + (RadioProgram.CENTO.equals(program)
+                ? "puntate-" + year : String.valueOf(year));
         if (link.endsWith("/")) link = link.substring(0, link.length() - 1);
         // The filter's web URL selects the year; path_id is opaque and must
         // not be derived from the human-readable URL.
+        if (link.endsWith(".html") || link.endsWith(".json"))
+            link = link.substring(0, link.length() - 5);
         if (link.endsWith(suffix)
                 && (link.contains("/programmi/" + program + "/") || link.equals(suffix))) {
             return pathId.trim();

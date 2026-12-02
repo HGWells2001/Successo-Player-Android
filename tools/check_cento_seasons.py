@@ -6,15 +6,19 @@ root=Path(__file__).resolve().parents[1]
 src=root/"app/src/main/java/it/successoplayer/app"
 rai=(src/"RaiClient.java").read_text(encoding="utf-8")
 main=(src/"MainActivity.java").read_text(encoding="utf-8")
-assert "new int[]{2024, 2023}" in rai
-assert "if (RadioProgram.CENTO.equals(program))" in rai
+program=(src/"RadioProgram.java").read_text(encoding="utf-8")
+assert "new int[]{2024, 2023}" in program
+assert "new int[]{2025, 2024, 2023, 2022, 2021, 2020, 2019}" in program
+assert "int[] years = RadioProgram.years(program);" in rai
+assert "for (int year : years)" in rai
 assert "findSeasonPath(root, program, year)" in rai
-assert 'root.optJSONArray("filters")' in rai
+assert "findSeasonPathIn(root, program, year, 0)" in rai
 assert 'filter.optString("weblink", ""), filter.optString("path_id", "")' in rai
-assert ": absoluteUrl(discoveredPath)" in rai
+assert "candidates.add(absoluteUrl(discoveredPath))" in rai
+assert "candidates.add(CentoArchive.seasonJsonUrl(BASE, program, year))" in rai
 assert 'root.optJSONArray("cards")' in rai
 assert 'block.optJSONArray("cards")' in rai
-assert "if (year == 2024 && CentoArchive.hasYear(result, year)) continue;" in rai
+assert "if (year == years[0] && CentoArchive.hasYear(result, year)) continue;" in rai
 assert "readCatalogCards(getJson(seasonPath))" in rai
 assert "result = CentoArchive.merge(result, season)" in rai
 assert "new Catalog(programTitle, result, warning)" in rai
