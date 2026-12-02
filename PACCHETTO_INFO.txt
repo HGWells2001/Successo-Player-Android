@@ -72,3 +72,5 @@ Successo Player Android v3.9 - 2253 proverbi del giorno e player schermata di bl
 - v5.3.2: la selezione manuale delle puntate non sposta più l'elenco; scorrimento automatico mantenuto solo per le selezioni automatiche Shuffle.
 
 - v5.3.3: ripristinata la registrazione della MediaSession nel MediaSessionService per notifiche, controlli blocco schermo e servizio foreground gestiti da Media3.
+
+- v5.4: archivio Cento un secolo di Radio (2023-2024), due schede, unico lettore, coda e download compatibili con entrambi i programmi.

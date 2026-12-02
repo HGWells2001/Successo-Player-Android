@@ -1038,7 +1038,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
             updateSelectedUi(true);
             if (bound) {
                 refreshPlaybackCatalog();
-            service.selectEpisode(selectedEpisode);
+                service.selectEpisode(selectedEpisode);
                 service.togglePlayPause();
             } else {
                 pendingAutoPlay = true;
@@ -1105,8 +1105,16 @@ public final class MainActivity extends Activity implements AudioPlaybackService
 
             if (bound && service != null) {
                 service.setShuffleEnabled(shuffleEnabled);
-                service.setQueue(
-                        shuffleEnabled ? visibleEpisodes : allEpisodes, shuffleEnabled);
+                if (shuffleEnabled && catalogLoaded) {
+                    service.setQueue(
+                            shuffleEnabled ? visibleEpisodes : allEpisodes, shuffleEnabled);
+                } else if (selectedEpisode != null
+                        && !currentProgram.equals(selectedEpisode.program)) {
+                    RaiClient.Catalog playback = loadedCatalogs.get(selectedEpisode.program);
+                    if (playback != null) service.setQueue(playback.episodes, false);
+                } else {
+                    refreshPlaybackCatalog();
+                }
             }
 
             if (shuffleEnabled) {
@@ -1214,18 +1222,10 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         if (playbackProgram.equals(currentProgram) && catalogLoaded) {
             service.setQueue(
                     shuffleEnabled ? visibleEpisodes : allEpisodes, shuffleEnabled);
-        } else {
+        } else if (!playbackProgram.equals(service.getQueueProgram())) {
+            // Merely opening the other tab must not overwrite the active queue.
             RaiClient.Catalog playback = loadedCatalogs.get(playbackProgram);
-            if (playback != null) {
-                // Preserve active-program filtering even when browsing elsewhere.
-                List<Episode> pool = new ArrayList<>();
-                for (Episode ep : playback.episodes) {
-                    if (!shuffleEnabled || ((!favoritesOnly || isFavorite(ep))
-                            && (!unlistenedOnly || !isListened(ep))
-                            && EpisodeSearch.matches(ep, searchQuery))) pool.add(ep);
-                }
-                service.setQueue(pool, shuffleEnabled);
-            }
+            if (playback != null) service.setQueue(playback.episodes, shuffleEnabled);
         }
     }
 
@@ -1931,6 +1931,13 @@ public final class MainActivity extends Activity implements AudioPlaybackService
     }
 
     private void changeEpisode(int delta, boolean autoPlay) {
+        // Transport buttons follow the current audio, not the browsed tab.
+        if (bound && service != null && selectedEpisode != null
+                && !currentProgram.equals(selectedEpisode.program)) {
+            if (delta < 0) service.previousEpisodeFromControls();
+            else service.skipToNext();
+            return;
+        }
         if (visibleEpisodes.isEmpty()) return;
         int idx = indexOfVisible(selectedEpisode);
         if (idx < 0) idx = delta > 0 ? -1 : visibleEpisodes.size();
@@ -1962,7 +1969,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         if (isListened(selectedEpisode)) {
             meta += "  ·  ✓ Ascoltata";
         }
-        selectedMeta.setText(meta);
+        selectedMeta.setText(RadioProgram.title(selectedEpisode.program) + " · " + meta);
         refreshDownloadButtonState();
         if (freshSelection) {
             knownDurationMs = selectedEpisode.durationMs;
@@ -2027,7 +2034,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
     }
 
     private void openEpisodeDownloads() {
-        if (!catalogLoaded) {
+        if (loadedCatalogs.isEmpty()) {
             toast("Attendi il caricamento del catalogo.");
             return;
         }

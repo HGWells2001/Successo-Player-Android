@@ -64,6 +64,6 @@ assert "MENU_SORT = 1006" in activity
 assert "EpisodeSort.sort(visibleEpisodes, sortMode," in activity
 assert "showCatalogSortOptions()" in activity
 assert 'prefs.edit().putInt("catalog_sort_mode", sortMode).apply();' in activity
-assert "service.setFullCatalog(allEpisodes);" in activity
+assert "service.setFullCatalog(knownEpisodes());" in activity
 assert "ui_continue_listening_card" not in activity
 print("OK: v5.3 scrubbing, offline states, episode details, sorting, vector controls, responsiveness.")

@@ -27,7 +27,7 @@ final class OfflineEpisodeLibrary {
         }
 
         String label() {
-            return episode.title + "  ·  " +
+            return RadioProgram.title(episode.program) + " · " + episode.title + "  ·  " +
                     String.format(Locale.ITALY, "%.1f MB", bytes / 1048576.0);
         }
     }

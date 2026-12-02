@@ -4,6 +4,19 @@ Player Android non ufficiale dedicato a **“Successo. Storie e voci dal Novecen
 
 ## Versione corrente
 
+**v5.4 – Due archivi radiofonici**
+
+## Novità della v5.4
+
+- Due schede in alto: **Successo** e **Cento un secolo di Radio**, con caricamento indipendente degli archivi RaiPlay Sound.
+- Cento comprende le annate presenti nel catalogo Rai (2023 e 2024).
+- Un solo lettore Media3: cambiare scheda non interrompe la puntata attiva.
+- Coda, riproduzione, ricerca, ordinamento, preferiti, descrizioni, segnalibri e download riutilizzano le funzioni esistenti. La coda automatica segue il programma in ascolto.
+- Metadati della notifica indicano il programma corretto. La notifica quotidiana e l'interruttore della diretta restano dedicati a Successo.
+- I download Cento usano un prefisso dedicato nella cartella esistente, senza spostare i file precedenti.
+
+## Novità della v5.3.3
+
 **v5.3.3 – Ripristino controlli multimediali di Android**
 
 ## Novità della v5.3.3

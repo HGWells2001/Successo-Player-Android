@@ -1,6 +1,8 @@
 package it.successoplayer.app;
 
 public final class Episode {
+    static final String SUCCESSO_PROGRAM = "successostorieevocidalnovecento";
+    static final String CENTO_PROGRAM = "centounsecolodiradio";
     public final String id;
     public final String program;
     public final String title;
@@ -17,14 +19,14 @@ public final class Episode {
                    String dateDisplay, String webUrl, String audioUrl,
                    String downloadUrl, long durationMs, int episodeNumber) {
         this(id, title, description, dateIso, dateDisplay, webUrl, audioUrl,
-                downloadUrl, durationMs, episodeNumber, "successostorieevocidalnovecento");
+                downloadUrl, durationMs, episodeNumber, SUCCESSO_PROGRAM);
     }
 
     public Episode(String id, String title, String description, String dateIso,
                    String dateDisplay, String webUrl, String audioUrl,
                    String downloadUrl, long durationMs, int episodeNumber, String program) {
         this.id = id;
-        this.program = "centounsecolodiradio".equals(program) ? program : "successostorieevocidalnovecento";
+        this.program = CENTO_PROGRAM.equals(program) ? CENTO_PROGRAM : SUCCESSO_PROGRAM;
         this.title = title;
         this.description = description;
         this.dateIso = dateIso;

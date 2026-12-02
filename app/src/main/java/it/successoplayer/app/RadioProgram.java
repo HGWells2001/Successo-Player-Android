@@ -2,8 +2,8 @@ package it.successoplayer.app;
 
 /** Stable identifiers for the two RaiPlay Sound archives. */
 final class RadioProgram {
-    static final String SUCCESSO = "successostorieevocidalnovecento";
-    static final String CENTO = "centounsecolodiradio";
+    static final String SUCCESSO = Episode.SUCCESSO_PROGRAM;
+    static final String CENTO = Episode.CENTO_PROGRAM;
     private RadioProgram() {}
     static String normalize(String value) {
         return CENTO.equals(value) ? CENTO : SUCCESSO;

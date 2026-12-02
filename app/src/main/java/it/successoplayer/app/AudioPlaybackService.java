@@ -81,6 +81,7 @@ public final class AudioPlaybackService extends MediaSessionService {
     private final SleepTimer sleepTimer = new SleepTimer();
 
     private final List<Episode> queue = new ArrayList<>();
+    private String queueProgram = "";
     private final PlaybackQueue upNext = new PlaybackQueue();
     private final PlaybackHistory playHistory = new PlaybackHistory();
     private final Map<String, Episode> entireCatalog = new HashMap<>();
@@ -253,7 +254,8 @@ public final class AudioPlaybackService extends MediaSessionService {
 
     /** Explicit queued episodes can be outside the currently filtered Shuffle pool. */
     public void setFullCatalog(List<Episode> episodes) {
-        entireCatalog.clear();
+        // A recreated Activity can initially load only one archive. Keep
+        // previously known entries so explicit Up Next survives that interval.
         if (episodes == null) return;
         for (Episode ep : episodes) {
             if (ep != null && ep.id != null) entireCatalog.put(ep.id, ep);
@@ -382,6 +384,7 @@ public final class AudioPlaybackService extends MediaSessionService {
     public void setQueue(List<Episode> episodes, boolean shuffle) {
         queue.clear();
         if (episodes != null) queue.addAll(episodes);
+        queueProgram = queue.isEmpty() ? "" : queue.get(0).program;
         shuffleEnabled = shuffle;
         if (shuffleEnabled) {
             List<String> ids = new ArrayList<>();
@@ -399,6 +402,26 @@ public final class AudioPlaybackService extends MediaSessionService {
             }
         }
         updateMediaSessionState();
+    }
+
+    public String getQueueProgram() {
+        return queueProgram;
+    }
+
+    private void ensureEpisodeProgramQueue(Episode episode) {
+        if (episode == null || episode.program.equals(queueProgram)) return;
+        List<Episode> sameProgram = new ArrayList<>();
+        for (Episode candidate : entireCatalog.values()) {
+            if (episode.program.equals(candidate.program)) sameProgram.add(candidate);
+        }
+        if (sameProgram.isEmpty()) sameProgram.add(episode);
+        Collections.sort(sameProgram, (a, b) -> {
+            String da = a.dateIso == null ? "" : a.dateIso;
+            String db = b.dateIso == null ? "" : b.dateIso;
+            int byDate = db.compareTo(da);
+            return byDate != 0 ? byDate : Integer.compare(b.episodeNumber, a.episodeNumber);
+        });
+        setQueue(sameProgram, shuffleEnabled);
     }
 
     private void saveShuffleProgress() {
@@ -505,6 +528,7 @@ public final class AudioPlaybackService extends MediaSessionService {
         releasePlayer();
 
         currentEpisode = episode;
+        ensureEpisodeProgramQueue(episode);
         downloadedAudioUri = null;
         // "At end of episode" belongs only to the episode selected when set.
         sleepTimer.cancelIfDifferentEpisode(episode == null ? null : episode.id);
@@ -976,6 +1000,10 @@ public final class AudioPlaybackService extends MediaSessionService {
 
         selectEpisode(next);
         prepareAndPlay();
+    }
+
+    public void previousEpisodeFromControls() {
+        skipToPrevious();
     }
 
     private void skipToPrevious() {

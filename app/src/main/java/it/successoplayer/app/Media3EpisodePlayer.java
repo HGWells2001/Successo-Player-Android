@@ -98,7 +98,7 @@ final class Media3EpisodePlayer {
                 .setTitle(episodeTitle)
                 .setArtist(RadioProgram.title(program))
                 .setAlbumTitle(RadioProgram.title(program))
-                .setArtworkUri(Uri.parse(artworkUri))
+                .setArtworkUri(RadioProgram.SUCCESSO.equals(program) ? Uri.parse(artworkUri) : null)
                 .build();
         return new MediaItem.Builder()
                 .setUri(uri)

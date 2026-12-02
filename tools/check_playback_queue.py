@@ -24,7 +24,7 @@ assert "service.moveUpNext(index, 1)" in activity
 assert "service.removeFromUpNext(index)" in activity
 assert "service.clearUpNext()" in activity
 assert "service.skipToNext();" in activity
-assert "service.setFullCatalog(allEpisodes);" in activity
+assert "service.setFullCatalog(knownEpisodes());" in activity
 assert "refreshMoreMenuState();" in activity
 assert 'KEY_UP_NEXT = "playback_up_next_ids_json"' in service
 assert "restoreUpNext();" in service
