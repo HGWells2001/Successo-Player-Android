@@ -454,3 +454,7 @@ I pacchetti ZIP pronti sono disponibili nella cartella [`dist`](dist).
 ## Nota
 
 Questo è un progetto non ufficiale e indipendente. Rai, RaiPlay Sound e i relativi marchi e contenuti appartengono ai rispettivi titolari. Il progetto non include né redistribuisce le puntate del programma: l'app accede ai contenuti disponibili tramite RaiPlay Sound.
+
+## Artwork v5.5.2
+
+La build GitHub genera splash, logo e icone Broccoli Ultimate Experience dalle fotografie originali con `tools/render_broccoli_artwork.py`. Per una build locale eseguire lo script con Pillow, NumPy e OpenCV prima di Gradle.
