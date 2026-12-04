@@ -47,5 +47,5 @@ assert len(services)==1
 assert services[0].attrib.get(ns+"foregroundServiceType")=="mediaPlayback"
 assert any(x.attrib.get(ns+"name")=="androidx.media3.session.MediaSessionService"
            for x in services[0].iter("action"))
-assert (root/"VERSION.txt").read_text(encoding="utf-8").strip()=="5.5.3"
+assert (root/"VERSION.txt").read_text(encoding="utf-8").strip()=="5.5.4"
 print("OK: MediaSession registered once, native notification and lockscreen eligible.")

@@ -13,7 +13,11 @@ offline=(src/"OfflineEpisodeLibrary.java").read_text(encoding="utf-8")
 xml=ET.parse(root/"app/src/main/res/layout/activity_main.xml")
 ns="{http://schemas.android.com/apk/res/android}"
 ids={v.attrib.get(ns+"id"):v for v in xml.iter()}
+assert ids["@+id/programTabs"].attrib[ns+"baselineAligned"]=="false"
 for key in ("tabSuccesso","tabCento","tabRadioInComune"):
+    assert ids["@+id/"+key].attrib[ns+"layout_height"]=="48dp"
+    assert ids["@+id/"+key].attrib[ns+"layout_gravity"]=="center_vertical"
+    assert ids["@+id/"+key].attrib[ns+"gravity"]=="center"
     assert ids["@+id/"+key].tag=="Button"
     assert float(ids["@+id/"+key].attrib[ns+"layout_weight"])>0
 assert 'tabSuccesso.setOnClickListener(v -> switchProgram(RadioProgram.SUCCESSO));' in main
