@@ -24,7 +24,7 @@ assert "!((MainActivity) activity).canShowUpdatePrompt()" in ui
 assert "task.run();" in ui
 assert "refreshMoreMenuState();\n            refreshMoreMenuState();" not in main
 menu = main.split("private void showMoreMenu()", 1)[1].split("private void refreshMoreMenuState()", 1)[0]
-assert menu.count("menu.getMenu().add(") == 6
+assert menu.count("menu.getMenu().add(") == 7
 assert "case MENU_SORT:" in menu and "showCatalogSortOptions();" in menu
 assert "setGroupDividerEnabled(true)" in menu
 assert '@+id/moreMenuButton' in layout
