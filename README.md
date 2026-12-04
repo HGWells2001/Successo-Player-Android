@@ -1,3 +1,7 @@
+# Broccoli Ultimate Experience
+
+Versione 5.5.1: nuovo nome dell'app, compatibilità con gli aggiornamenti precedenti mantenuta.
+
 # Successo Player Android
 
 Player Android non ufficiale dedicato a **“Successo. Storie e voci dal Novecento”**.

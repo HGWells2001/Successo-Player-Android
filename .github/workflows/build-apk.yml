@@ -111,8 +111,8 @@ jobs:
           path = Path('app/build.gradle')
           gradle = path.read_text(encoding='utf-8')
           # Il contatore GitHub e' persistente tra esecuzioni della stessa workflow.
-          # La base v5.5 supera tutte le build firmate precedenti.
-          code = 55000 + int(os.environ['GITHUB_RUN_NUMBER'])
+          # La base v5.5.1 supera tutte le build firmate precedenti.
+          code = 55100 + int(os.environ['GITHUB_RUN_NUMBER'])
           assert code > 42500 and code < 2100000000
           gradle, changed = re.subn(r'versionCode\s+\d+', f'versionCode {code}', gradle, count=1)
           assert changed == 1
@@ -315,10 +315,11 @@ jobs:
           # Il nome fisso permette a tutti di usare /releases/latest/download/...
           cp "$apk" release/SuccessoPlayer_Android_latest.apk
           cat > release/RELEASE_NOTES.md <<EOF
-          # Successo Player Android v${SUCCESSO_APK_VERSION} (build ${SUCCESSO_APK_CODE})
+          # Broccoli Ultimate Experience v${SUCCESSO_APK_VERSION} (build ${SUCCESSO_APK_CODE})
 
           APK Android firmato con la chiave permanente del progetto.
 
+          - v5.5.1: nuovo nome Broccoli Ultimate Experience; identificativo e firma invariati.
           - v5.5: terza scheda La Radio in comune, archivio 2019-2025 e player condiviso.
           - v5.4.2: recupero annata 2023 dal path_id dei filtri e supporto cards alla radice del JSON.
           - v5.4.1: recupero archivio Cento 2023, fusione con 2024 e avvisi per annate mancanti.
@@ -355,7 +356,7 @@ jobs:
               "release/SHA256.txt" \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
-              --title "Successo Player Android v${SUCCESSO_APK_VERSION} (build ${SUCCESSO_APK_CODE})" \
+              --title "Broccoli Ultimate Experience v${SUCCESSO_APK_VERSION} (build ${SUCCESSO_APK_CODE})" \
               --notes-file release/RELEASE_NOTES.md \
               --latest
           fi
