@@ -81,4 +81,4 @@ Successo Player Android v3.9 - 2253 proverbi del giorno e player schermata di bl
 
 - v5.5: terza scheda La Radio in comune, annate 2019-2025, recupero annuale e player condiviso con Successo e Cento.
 
-- v5.5.1: nuovo nome Broccoli Ultimate Experience.
+- v5.5.1: nuovo nome Broccoli's Ultimate Experience.

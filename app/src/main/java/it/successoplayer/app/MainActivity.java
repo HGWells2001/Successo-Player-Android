@@ -2072,7 +2072,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
             new AlertDialog.Builder(this)
                     .setTitle("Puntate scaricate")
                     .setMessage("Non risultano download completati nella cronologia "
-                            + "di Broccoli Ultimate Experience. Puoi anche aprire la cartella "
+                            + "di Broccoli's Ultimate Experience. Puoi anche aprire la cartella "
                             + "per vedere file copiati manualmente.")
                     .setPositiveButton("Apri cartella",
                             (d, w) -> openEpisodeDownloadsFolder())

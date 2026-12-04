@@ -22,7 +22,7 @@ def rebrand(im, region, text_region):
     clean = Image.fromarray(cv2.inpaint(arr, mask, 7, cv2.INPAINT_TELEA))
     x0,y0,x1,y1 = text_region
     draw = ImageDraw.Draw(clean)
-    lines = ["BROCCOLI", "ULTIMATE", "EXPERIENCE"]
+    lines = ["BROCCOLI'S", "ULTIMATE", "EXPERIENCE"]
     colors = [(255,248,226),(66,65,46),(66,65,46)]
     heights = [0.42,0.27,0.27]
     y = y0
@@ -56,4 +56,4 @@ for folder in res.glob("mipmap-*"):
             size = old.size
         square.resize(size,Image.Resampling.LANCZOS).save(path)
         print(path, size)
-print("Artwork Broccoli Ultimate Experience generated.")
+print("Artwork Broccoli's Ultimate Experience generated.")

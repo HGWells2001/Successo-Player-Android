@@ -1,4 +1,4 @@
-# Broccoli Ultimate Experience
+# Broccoli's Ultimate Experience
 
 Versione 5.5.1: nuovo nome dell'app, compatibilità con gli aggiornamenti precedenti mantenuta.
 
@@ -457,4 +457,4 @@ Questo è un progetto non ufficiale e indipendente. Rai, RaiPlay Sound e i relat
 
 ## Artwork v5.5.2
 
-La build GitHub genera splash, logo e icone Broccoli Ultimate Experience dalle fotografie originali con `tools/render_broccoli_artwork.py`. Per una build locale eseguire lo script con Pillow, NumPy e OpenCV prima di Gradle.
+La build GitHub genera splash, logo e icone Broccoli's Ultimate Experience dalle fotografie originali con `tools/render_broccoli_artwork.py`. Per una build locale eseguire lo script con Pillow, NumPy e OpenCV prima di Gradle.
