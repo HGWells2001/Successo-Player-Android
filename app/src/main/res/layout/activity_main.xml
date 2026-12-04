@@ -68,7 +68,7 @@
             android:text="⋮"
             android:textAllCaps="false"
             android:textSize="26sp"
-            android:contentDescription="Apri menu: ricerca, coda, timer, cronologia e aggiornamenti" />
+            android:contentDescription="Apri menu: ricerca, coda, timer, cronologia, aggiornamenti e info" />
     </LinearLayout>
 
     <LinearLayout

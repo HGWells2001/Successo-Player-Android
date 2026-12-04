@@ -66,6 +66,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
     private static final int MENU_HISTORY = 1004;
     private static final int MENU_UPDATE = 1005;
     private static final int MENU_SORT = 1006;
+    private static final int MENU_INFO = 1007;
 
     // Cartella pubblica utilizzata dal DownloadManager per le puntate.
     private static final String EPISODE_DOWNLOAD_FOLDER = "Successo - Storie e voci dal Novecento";
@@ -1711,6 +1712,7 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         }
         menu.getMenu().add(2, MENU_SLEEP, 3, sleepLabel);
         menu.getMenu().add(3, MENU_UPDATE, 4, "↻ Controlla aggiornamenti");
+        menu.getMenu().add(3, MENU_INFO, 5, "ⓘ Info sulle trasmissioni");
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case MENU_SEARCH:
@@ -1728,6 +1730,9 @@ public final class MainActivity extends Activity implements AudioPlaybackService
                 case MENU_SORT:
                     showCatalogSortOptions();
                     return true;
+                case MENU_INFO:
+                    showProgramInfo();
+                    return true;
                 case MENU_UPDATE:
                     UpdateChecker.check(this, prefs, true);
                     return true;
@@ -1738,9 +1743,38 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         menu.show();
     }
 
+    private void showProgramInfo() {
+        String[] programs = RadioProgram.all();
+        String[] titles = new String[programs.length];
+        for (int i = 0; i < programs.length; i++) titles[i] = RadioProgram.title(programs[i]);
+        new AlertDialog.Builder(this)
+                .setTitle("Info sulle trasmissioni")
+                .setItems(titles, (dialog, index) -> showProgramCredits(programs[index]))
+                .setPositiveButton("Chiudi", null)
+                .show();
+    }
+
+    private void showProgramCredits(String program) {
+        String message = ProgramCredits.description(program);
+        new AlertDialog.Builder(this)
+                .setTitle(RadioProgram.title(program))
+                .setMessage(message)
+                .setNeutralButton("Fonte Rai", (d, w) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW,
+                                Uri.parse(ProgramCredits.source(program))));
+                    } catch (Exception e) {
+                        toast("Impossibile aprire la pagina Rai.");
+                    }
+                })
+                .setNegativeButton("Indietro", (d, w) -> showProgramInfo())
+                .setPositiveButton("Chiudi", null)
+                .show();
+    }
+
     private void refreshMoreMenuState() {
         if (moreMenuButton == null) return;
-        String description = "Apri menu: ricerca, coda, timer, cronologia e aggiornamenti";
+        String description = "Apri menu: ricerca, coda, timer, cronologia, aggiornamenti e info";
         if (searchPanel != null && searchPanel.getVisibility() == View.VISIBLE) {
             description += ". Ricerca aperta";
         }

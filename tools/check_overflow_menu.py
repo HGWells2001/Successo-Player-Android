@@ -16,7 +16,7 @@ assert button is top_buttons[0] and button is list(header)[-1]
 assert button.attrib[ns+"text"]=="⋮"
 assert button.attrib[ns+"layout_width"]=="48dp"
 assert button.attrib[ns+"layout_height"]=="48dp"
-assert "ricerca, coda, timer, cronologia e aggiornamenti" in button.attrib[ns+"contentDescription"]
+assert "ricerca, coda, timer, cronologia, aggiornamenti e info" in button.attrib[ns+"contentDescription"]
 for legacy in ("searchButton","updateButton","upNextButton","sleepTimerButton","historyButton"):
     assert "@+id/"+legacy not in ids, legacy+" old control remains"
     assert "R.id."+legacy not in main, legacy+" old Java binding remains"
@@ -35,8 +35,9 @@ expected=[
     ("MENU_SLEEP","showSleepTimerOptions();"),
     ("MENU_HISTORY","showPlaybackHistory();"),
     ("MENU_UPDATE","UpdateChecker.check(this, prefs, true);"),
+    ("MENU_INFO","showProgramInfo();"),
 ]
-assert menu_body.count("menu.getMenu().add(") == 6
+assert menu_body.count("menu.getMenu().add(") == 7
 assert "menu.getMenu().setGroupDividerEnabled(true);" in menu_body
 assert "Build.VERSION.SDK_INT >= 28" in menu_body
 for i,(key,target) in enumerate(expected):
@@ -58,4 +59,4 @@ assert "UpdateChecker.check(this, prefs, false);" in main
 assert "private void refreshMoreMenuState()" in main
 assert "moreMenuButton.setContentDescription(description);" in main
 assert '@+id/searchPanel' in ids and '@+id/clearSearchButton' in ids
-print("OK: one top-right overflow menu, six actions including sorting, preserved functionality.")
+print("OK: one top-right overflow menu, seven actions including sorting, preserved functionality.")

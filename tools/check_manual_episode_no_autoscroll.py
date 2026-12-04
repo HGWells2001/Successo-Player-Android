@@ -22,5 +22,5 @@ assert "setSelectionFromTop(index," in shuffle, "automatic shuffle scrolling mus
 row=(root/"app/src/main/java/it/successoplayer/app/EpisodeAdapter.java").read_text(encoding="utf-8")
 assert "list.performItemClick(v, livePosition, getItemId(livePosition));" in row
 gradle=(root/"app/build.gradle").read_text(encoding="utf-8")
-assert "versionName '5.5.4'" in gradle
+assert "versionName '5.5.5'" in gradle
 print("OK: manual episode click preserves scroll, auto Shuffle follows selection.")
