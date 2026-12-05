@@ -37,10 +37,10 @@
                 android:layout_height="wrap_content"
                 android:text="Broccoli\'s Ultimate Experience"
                 android:textColor="@color/headerText"
-                android:textSize="20sp"
+                android:textSize="18sp"
                 android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.06"
-                android:maxLines="1"
+                android:letterSpacing="0.01"
+                android:maxLines="2"
                 android:ellipsize="end"
                 android:textStyle="bold" />
 

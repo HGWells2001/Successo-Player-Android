@@ -37,7 +37,7 @@ expected=[
     ("MENU_UPDATE","UpdateChecker.check(this, prefs, true);"),
     ("MENU_INFO","showProgramInfo();"),
 ]
-assert menu_body.count("menu.getMenu().add(") == 7
+assert menu_body.count("menu.getMenu().add(") == 8
 assert "menu.getMenu().setGroupDividerEnabled(true);" in menu_body
 assert "Build.VERSION.SDK_INT >= 28" in menu_body
 for i,(key,target) in enumerate(expected):
