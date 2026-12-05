@@ -77,8 +77,8 @@ public final class UpdateChecker {
                         ? pkg.getLongVersionCode() : pkg.versionCode;
                 long remoteCode = matcher.group(2) == null
                         ? 0L : Long.parseLong(matcher.group(2));
-                int compared = compareVersion(matcher.group(1), installedVersion);
-                boolean newer = compared > 0 || (compared == 0 && remoteCode > installedCode);
+                // Android installation order is determined by versionCode, including rollbacks.
+                boolean newer = remoteCode > installedCode;
 
                 JSONArray assets = release.optJSONArray("assets");
                 String apkUrl = "";
