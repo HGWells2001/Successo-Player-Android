@@ -1782,10 +1782,10 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         query.setHint("Personaggio, argomento, titolo");
         new AlertDialog.Builder(this).setTitle("Ricerca nei tre programmi").setView(query)
                 .setPositiveButton("Cerca", (d, w) -> {
-                    String q = query.getText().toString().trim();
-                    if (q.isEmpty()) return;
+                    String globalQuery = query.getText().toString().trim();
+                    if (globalQuery.isEmpty()) return;
                     List<Episode> results = new ArrayList<>();
-                    for (Episode e : knownEpisodes()) if (EpisodeSearch.matches(e, q)) results.add(e);
+                    for (Episode e : knownEpisodes()) if (EpisodeSearch.matches(e, globalQuery)) results.add(e);
                     results.sort((a,b) -> String.valueOf(b.dateIso).compareTo(String.valueOf(a.dateIso)));
                     String[] labels = new String[results.size()];
                     for (int i=0;i<results.size();i++) {
