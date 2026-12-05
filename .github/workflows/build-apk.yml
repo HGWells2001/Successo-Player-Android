@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - feature/v5.6-archive
     paths:
       - "app/**"
       - "tools/**"
@@ -112,8 +111,8 @@ jobs:
           path = Path('app/build.gradle')
           gradle = path.read_text(encoding='utf-8')
           # Il contatore GitHub e' persistente tra esecuzioni della stessa workflow.
-          # La base v5.6 supera tutte le build firmate precedenti.
-          code = 56000 + int(os.environ['GITHUB_RUN_NUMBER'])
+          # La base v5.5.5 supera tutte le build firmate precedenti.
+          code = 57086 + int(os.environ['GITHUB_RUN_NUMBER'])
           assert code > 42500 and code < 2100000000
           gradle, changed = re.subn(r'versionCode\s+\d+', f'versionCode {code}', gradle, count=1)
           assert changed == 1
@@ -312,7 +311,6 @@ jobs:
           retention-days: 30
 
       - name: Pubblica automaticamente su GitHub Releases
-        if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -328,7 +326,7 @@ jobs:
 
           APK Android firmato con la chiave permanente del progetto.
 
-          - v5.6: filtro annate, ricerca globale, statistiche archivio, controllo metadati e titolo su due righe. Altre funzioni previste non ancora incluse.
+          - v5.5.5: ripristino della versione stabile precedente alla 5.6, con codice build superiore per aggiornamento senza disinstallazione.
           - v5.5.4: allineamento verticale delle tre schede.
           - v5.5.3: correzione del nome Broccoli's Ultimate Experience e artwork.
           - v5.5.2: nuovo artwork splash, logo e icone launcher.

@@ -67,8 +67,6 @@ public final class MainActivity extends Activity implements AudioPlaybackService
     private static final int MENU_UPDATE = 1005;
     private static final int MENU_SORT = 1006;
     private static final int MENU_INFO = 1007;
-    private static final int MENU_ARCHIVE = 1008;
-    private String archiveYear = "";
 
     // Cartella pubblica utilizzata dal DownloadManager per le puntate.
     private static final String EPISODE_DOWNLOAD_FOLDER = "Successo - Storie e voci dal Novecento";
@@ -1261,7 +1259,6 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         View first = episodeList.getChildAt(0);
         tabOffsets.put(currentProgram, first == null ? 0 : first.getTop());
         currentProgram = program;
-        archiveYear = "";
         prefs.edit().putString("catalog_program", program).apply();
         pendingListPosition = tabPositions.containsKey(program) ? tabPositions.get(program) : 0;
         updateProgramTabs();
@@ -1351,7 +1348,6 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         visibleEpisodes.clear();
 
         for (Episode e : allEpisodes) {
-            if (!archiveYear.isEmpty() && (e.dateIso == null || !e.dateIso.startsWith(archiveYear + "-"))) continue;
             if (favoritesOnly && !isFavorite(e)) continue;
             if (unlistenedOnly && isListened(e)) continue;
             if (!EpisodeSearch.matches(e, searchQuery)) continue;
@@ -1717,7 +1713,6 @@ public final class MainActivity extends Activity implements AudioPlaybackService
         menu.getMenu().add(2, MENU_SLEEP, 3, sleepLabel);
         menu.getMenu().add(3, MENU_UPDATE, 4, "↻ Controlla aggiornamenti");
         menu.getMenu().add(3, MENU_INFO, 5, "ⓘ Info sulle trasmissioni");
-        menu.getMenu().add(1, MENU_ARCHIVE, 6, "Archivio e raccolte");
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case MENU_SEARCH:
@@ -1735,9 +1730,6 @@ public final class MainActivity extends Activity implements AudioPlaybackService
                 case MENU_SORT:
                     showCatalogSortOptions();
                     return true;
-                case MENU_ARCHIVE:
-                    showArchiveTools();
-                    return true;
                 case MENU_INFO:
                     showProgramInfo();
                     return true;
@@ -1749,79 +1741,6 @@ public final class MainActivity extends Activity implements AudioPlaybackService
             }
         });
         menu.show();
-    }
-
-    private void showArchiveTools() {
-        new AlertDialog.Builder(this).setTitle("Archivio e raccolte")
-                .setItems(new String[]{"Filtro per annata", "Ricerca globale", "Statistiche archivio", "Verifica archivio"}, (d, i) -> {
-                    if (i == 0) showYearFilter();
-                    else if (i == 1) showGlobalSearch();
-                    else showArchiveReport(i == 3);
-                }).setPositiveButton("Chiudi", null).show();
-    }
-
-    private void showYearFilter() {
-        java.util.TreeSet<String> years = new java.util.TreeSet<>(java.util.Collections.reverseOrder());
-        for (Episode e : allEpisodes) {
-            if (e.dateIso != null && e.dateIso.matches("\\d{4}-.*")) years.add(e.dateIso.substring(0, 4));
-        }
-        java.util.List<String> labels = new ArrayList<>();
-        labels.add("Tutte le annate");
-        labels.addAll(years);
-        new AlertDialog.Builder(this).setTitle("Filtro per annata")
-                .setSingleChoiceItems(labels.toArray(new String[0]), archiveYear.isEmpty() ? 0 : labels.indexOf(archiveYear), (d, i) -> {
-                    archiveYear = i == 0 ? "" : labels.get(i);
-                    applyFilter();
-                    d.dismiss();
-                }).setNegativeButton("Annulla", null).show();
-    }
-
-    private void showGlobalSearch() {
-        android.widget.EditText query = new android.widget.EditText(this);
-        query.setSingleLine(true);
-        query.setHint("Personaggio, argomento, titolo");
-        new AlertDialog.Builder(this).setTitle("Ricerca nei tre programmi").setView(query)
-                .setPositiveButton("Cerca", (d, w) -> {
-                    String globalQuery = query.getText().toString().trim();
-                    if (globalQuery.isEmpty()) return;
-                    List<Episode> results = new ArrayList<>();
-                    for (Episode e : knownEpisodes()) if (EpisodeSearch.matches(e, globalQuery)) results.add(e);
-                    results.sort((a,b) -> String.valueOf(b.dateIso).compareTo(String.valueOf(a.dateIso)));
-                    String[] labels = new String[results.size()];
-                    for (int i=0;i<results.size();i++) {
-                        Episode e=results.get(i);
-                        labels[i]=RadioProgram.tabTitle(e.program)+" · "+e.dateDisplay+"\\n"+e.title;
-                    }
-                    new AlertDialog.Builder(this).setTitle("Risultati: "+results.size()+" · cataloghi caricati: "+loadedCatalogs.size()+"/3")
-                            .setItems(labels,(dialog,index)->showEpisodeDetails(results.get(index)))
-                            .setPositiveButton("Chiudi",null).show();
-                }).setNegativeButton("Annulla",null).show();
-    }
-
-    private void showArchiveReport(boolean integrity) {
-        StringBuilder report = new StringBuilder();
-        for (String program : RadioProgram.all()) {
-            report.append(RadioProgram.title(program)).append("\\n");
-            RaiClient.Catalog catalog = loadedCatalogs.get(program);
-            if (catalog == null) { report.append("Catalogo non caricato\\n\\n"); continue; }
-            int listened=0, favorites=0, missing=0, duplicates=0;
-            long duration=0;
-            java.util.Set<String> ids=new java.util.HashSet<>();
-            for (Episode e:catalog.episodes) {
-                if (isListened(e)) { listened++; duration+=Math.max(0L,e.durationMs); }
-                if (isFavorite(e)) favorites++;
-                if (!ids.add(e.id)) duplicates++;
-                if ((e.audioUrl==null||e.audioUrl.isEmpty()) && (e.downloadUrl==null||e.downloadUrl.isEmpty()) && (e.webUrl==null||e.webUrl.isEmpty())) missing++;
-            }
-            report.append(catalog.episodes.size()).append(" puntate\\n");
-            if (integrity) {
-                report.append("ID duplicati: ").append(duplicates).append("\\nSenza riferimenti audio o pagina: ").append(missing).append("\\n");
-                if (!catalog.warning.isEmpty()) report.append(catalog.warning).append("\\n");
-            } else report.append("Completate: ").append(listened).append("\\nPreferite: ").append(favorites).append("\\nDurata delle completate: ").append(duration/3600000).append(" h ").append((duration/60000)%60).append(" min\\n");
-            report.append("\\n");
-        }
-        if (integrity) report.append("Controllo dei metadati locali; non verifica la raggiungibilità dei file audio.");
-        new AlertDialog.Builder(this).setTitle(integrity?"Verifica archivio":"Statistiche archivio").setMessage(report.toString()).setPositiveButton("Chiudi",null).show();
     }
 
     private void showProgramInfo() {

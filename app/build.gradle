@@ -10,8 +10,8 @@ android {
         applicationId 'it.successoplayer.app'
         minSdk 26
         targetSdk 35
-        versionCode 56000
-        versionName '5.6'
+        versionCode 57086
+        versionName '5.5.5'
     }
 
     buildTypes {
